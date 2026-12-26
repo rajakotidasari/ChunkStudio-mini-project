@@ -1,0 +1,89 @@
+{
+ "strategy": "structure",
+ "unit": "characters",
+ "params": {
+  "max_chars": 600
+ },
+ "chunks": [
+  {
+   "text": "This guide is a synthetic sample document. Helios Labs is a fictional company, and the text was written to demonstrate document chunking.",
+   "start": 44,
+   "end": 181,
+   "chars": 137,
+   "heading": "Helios Labs Engineering Onboarding Guide",
+   "paragraphs": 1
+  },
+  {
+   "text": "Helios Labs builds software that helps solar farms forecast how much energy they will produce. Our customers are grid operators and energy traders who depend on accurate predictions every fifteen minutes. The engineering team has about sixty people spread across three offices and many home offices.\n\nWe value clear writing, small changes, and honest feedback. Most decisions are made in short design documents that anyone can comment on. If something in this guide is wrong or out of date, please fix it yourself.",
+   "start": 210,
+   "end": 724,
+   "chars": 514,
+   "heading": "Helios Labs Engineering Onboarding Guide > Welcome to Helios Labs",
+   "paragraphs": 2
+  },
+  {
+   "text": "Your laptop arrives with the operating system and security tools already installed. On your first day, sign in with the temporary password from your welcome email and choose a new passphrase of at least fourteen characters. Then register your hardware security key, which you will need for every sign-in.\n\nInstall the developer toolkit from the self-service portal. It includes Git, Docker, Python, and the command line tools for our cloud provider. Clone the main repository and run the setup script, which downloads dependencies and starts a local copy of the forecasting service.",
+   "start": 753,
+   "end": 1335,
+   "chars": 582,
+   "heading": "Helios Labs Engineering Onboarding Guide > Setting Up Your Laptop",
+   "paragraphs": 2
+  },
+  {
+   "text": "Every change to the main branch goes through a pull request. Keep pull requests small, ideally under four hundred lines, so that reviewers can understand them in one sitting. Describe what the change does and why, and link the related ticket.\n\nAt least one teammate must approve a pull request before it is merged. Reviewers should respond within one working day. Comments are about the code, never about the person who wrote it. Automated tests and linting must pass before the merge button becomes available.",
+   "start": 1353,
+   "end": 1863,
+   "chars": 510,
+   "heading": "Helios Labs Engineering Onboarding Guide > Code Review",
+   "paragraphs": 2
+  },
+  {
+   "text": "Deployments are fully automated. When a pull request is merged, the pipeline builds a container image, runs the test suite, and deploys to the staging environment. After smoke tests pass in staging, the release rolls out to production in stages, starting with five percent of traffic.\n\nIf error rates or latency increase during the rollout, the pipeline stops and rolls back automatically. Engineers can also trigger a rollback with a single command. Never deploy on Friday afternoons unless you are fixing an active incident.",
+   "start": 1893,
+   "end": 2419,
+   "chars": 526,
+   "heading": "Helios Labs Engineering Onboarding Guide > Deploying to Production",
+   "paragraphs": 2
+  },
+  {
+   "text": "An incident is any unplanned problem that affects customers, such as missing forecasts or a slow API. Anyone can declare an incident in the chat tool, which creates a dedicated channel and pages the on-call engineer. The on-call engineer must acknowledge the page within five minutes.",
+   "start": 2449,
+   "end": 2733,
+   "chars": 284,
+   "heading": "Helios Labs Engineering Onboarding Guide > Responding to Incidents",
+   "paragraphs": 1
+  },
+  {
+   "text": "Every serious incident has an incident commander who coordinates the response and keeps a timeline. Customers are updated on the status page at least every thirty minutes. Within five working days, the team writes a blameless postmortem that lists what went wrong and the actions that will prevent it from happening again.",
+   "start": 2735,
+   "end": 3057,
+   "chars": 322,
+   "heading": "Helios Labs Engineering Onboarding Guide > Responding to Incidents",
+   "paragraphs": 1
+  },
+  {
+   "text": "Our forecasting data lives in a managed PostgreSQL database. Full backups are taken every night, and transaction logs are archived every five minutes, so the database can be restored to almost any moment in the last thirty days. Backups are encrypted and copied to a second region.\n\nOnce a month, an automated job restores the latest backup into an isolated environment and checks that the data is complete. A backup that has never been restored cannot be trusted, so a failed restore test is treated as an incident.",
+   "start": 3080,
+   "end": 3596,
+   "chars": 516,
+   "heading": "Helios Labs Engineering Onboarding Guide > Database Backups",
+   "paragraphs": 2
+  },
+  {
+   "text": "Business travel must be approved by your manager before you book anything. Book flights and hotels through the travel portal so that the company knows where you are in an emergency. Economy class is standard for flights shorter than six hours.\n\nSubmit expense claims within thirty days, with a photo of every receipt. Meals are reimbursed up to the daily limit for the city you are visiting. Claims are approved by your manager and paid with your next salary.",
+   "start": 3622,
+   "end": 4081,
+   "chars": 459,
+   "heading": "Helios Labs Engineering Onboarding Guide > Travel and Expenses",
+   "paragraphs": 2
+  },
+  {
+   "text": "Full-time employees receive twenty-five days of paid holiday each year, plus public holidays. Please take at least two weeks in a row once a year to rest properly. If you are sick, tell your manager in the morning and record the day in the HR system; you do not need to explain your illness.",
+   "start": 4107,
+   "end": 4398,
+   "chars": 291,
+   "heading": "Helios Labs Engineering Onboarding Guide > Health and Time Off",
+   "paragraphs": 1
+  }
+ ]
+}

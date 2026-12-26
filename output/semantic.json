@@ -1,0 +1,408 @@
+{
+ "strategy": "semantic",
+ "model": "sentence-transformers/all-MiniLM-L6-v2",
+ "unit": "sentences",
+ "params": {
+  "threshold": 0.15840415954589843,
+  "percentile": 20
+ },
+ "sentences": [
+  {
+   "text": "This guide is a synthetic sample document.",
+   "start": 44,
+   "end": 86
+  },
+  {
+   "text": "Helios Labs is a fictional company, and the text was written to demonstrate document chunking.",
+   "start": 87,
+   "end": 181
+  },
+  {
+   "text": "Helios Labs builds software that helps solar farms forecast how much energy they will produce.",
+   "start": 210,
+   "end": 304
+  },
+  {
+   "text": "Our customers are grid operators and energy traders who depend on accurate predictions every fifteen minutes.",
+   "start": 305,
+   "end": 414
+  },
+  {
+   "text": "The engineering team has about sixty people spread across three offices and many home offices.",
+   "start": 415,
+   "end": 509
+  },
+  {
+   "text": "We value clear writing, small changes, and honest feedback.",
+   "start": 511,
+   "end": 570
+  },
+  {
+   "text": "Most decisions are made in short design documents that anyone can comment on.",
+   "start": 571,
+   "end": 648
+  },
+  {
+   "text": "If something in this guide is wrong or out of date, please fix it yourself.",
+   "start": 649,
+   "end": 724
+  },
+  {
+   "text": "Your laptop arrives with the operating system and security tools already installed.",
+   "start": 753,
+   "end": 836
+  },
+  {
+   "text": "On your first day, sign in with the temporary password from your welcome email and choose a new passphrase of at least fourteen characters.",
+   "start": 837,
+   "end": 976
+  },
+  {
+   "text": "Then register your hardware security key, which you will need for every sign-in.",
+   "start": 977,
+   "end": 1057
+  },
+  {
+   "text": "Install the developer toolkit from the self-service portal.",
+   "start": 1059,
+   "end": 1118
+  },
+  {
+   "text": "It includes Git, Docker, Python, and the command line tools for our cloud provider.",
+   "start": 1119,
+   "end": 1202
+  },
+  {
+   "text": "Clone the main repository and run the setup script, which downloads dependencies and starts a local copy of the forecasting service.",
+   "start": 1203,
+   "end": 1335
+  },
+  {
+   "text": "Every change to the main branch goes through a pull request.",
+   "start": 1353,
+   "end": 1413
+  },
+  {
+   "text": "Keep pull requests small, ideally under four hundred lines, so that reviewers can understand them in one sitting.",
+   "start": 1414,
+   "end": 1527
+  },
+  {
+   "text": "Describe what the change does and why, and link the related ticket.",
+   "start": 1528,
+   "end": 1595
+  },
+  {
+   "text": "At least one teammate must approve a pull request before it is merged.",
+   "start": 1597,
+   "end": 1667
+  },
+  {
+   "text": "Reviewers should respond within one working day.",
+   "start": 1668,
+   "end": 1716
+  },
+  {
+   "text": "Comments are about the code, never about the person who wrote it.",
+   "start": 1717,
+   "end": 1782
+  },
+  {
+   "text": "Automated tests and linting must pass before the merge button becomes available.",
+   "start": 1783,
+   "end": 1863
+  },
+  {
+   "text": "Deployments are fully automated.",
+   "start": 1893,
+   "end": 1925
+  },
+  {
+   "text": "When a pull request is merged, the pipeline builds a container image, runs the test suite, and deploys to the staging environment.",
+   "start": 1926,
+   "end": 2056
+  },
+  {
+   "text": "After smoke tests pass in staging, the release rolls out to production in stages, starting with five percent of traffic.",
+   "start": 2057,
+   "end": 2177
+  },
+  {
+   "text": "If error rates or latency increase during the rollout, the pipeline stops and rolls back automatically.",
+   "start": 2179,
+   "end": 2282
+  },
+  {
+   "text": "Engineers can also trigger a rollback with a single command.",
+   "start": 2283,
+   "end": 2343
+  },
+  {
+   "text": "Never deploy on Friday afternoons unless you are fixing an active incident.",
+   "start": 2344,
+   "end": 2419
+  },
+  {
+   "text": "An incident is any unplanned problem that affects customers, such as missing forecasts or a slow API.",
+   "start": 2449,
+   "end": 2550
+  },
+  {
+   "text": "Anyone can declare an incident in the chat tool, which creates a dedicated channel and pages the on-call engineer.",
+   "start": 2551,
+   "end": 2665
+  },
+  {
+   "text": "The on-call engineer must acknowledge the page within five minutes.",
+   "start": 2666,
+   "end": 2733
+  },
+  {
+   "text": "Every serious incident has an incident commander who coordinates the response and keeps a timeline.",
+   "start": 2735,
+   "end": 2834
+  },
+  {
+   "text": "Customers are updated on the status page at least every thirty minutes.",
+   "start": 2835,
+   "end": 2906
+  },
+  {
+   "text": "Within five working days, the team writes a blameless postmortem that lists what went wrong and the actions that will prevent it from happening again.",
+   "start": 2907,
+   "end": 3057
+  },
+  {
+   "text": "Our forecasting data lives in a managed PostgreSQL database.",
+   "start": 3080,
+   "end": 3140
+  },
+  {
+   "text": "Full backups are taken every night, and transaction logs are archived every five minutes, so the database can be restored to almost any moment in the last thirty days.",
+   "start": 3141,
+   "end": 3308
+  },
+  {
+   "text": "Backups are encrypted and copied to a second region.",
+   "start": 3309,
+   "end": 3361
+  },
+  {
+   "text": "Once a month, an automated job restores the latest backup into an isolated environment and checks that the data is complete.",
+   "start": 3363,
+   "end": 3487
+  },
+  {
+   "text": "A backup that has never been restored cannot be trusted, so a failed restore test is treated as an incident.",
+   "start": 3488,
+   "end": 3596
+  },
+  {
+   "text": "Business travel must be approved by your manager before you book anything.",
+   "start": 3622,
+   "end": 3696
+  },
+  {
+   "text": "Book flights and hotels through the travel portal so that the company knows where you are in an emergency.",
+   "start": 3697,
+   "end": 3803
+  },
+  {
+   "text": "Economy class is standard for flights shorter than six hours.",
+   "start": 3804,
+   "end": 3865
+  },
+  {
+   "text": "Submit expense claims within thirty days, with a photo of every receipt.",
+   "start": 3867,
+   "end": 3939
+  },
+  {
+   "text": "Meals are reimbursed up to the daily limit for the city you are visiting.",
+   "start": 3940,
+   "end": 4013
+  },
+  {
+   "text": "Claims are approved by your manager and paid with your next salary.",
+   "start": 4014,
+   "end": 4081
+  },
+  {
+   "text": "Full-time employees receive twenty-five days of paid holiday each year, plus public holidays.",
+   "start": 4107,
+   "end": 4200
+  },
+  {
+   "text": "Please take at least two weeks in a row once a year to rest properly.",
+   "start": 4201,
+   "end": 4270
+  },
+  {
+   "text": "If you are sick, tell your manager in the morning and record the day in the HR system; you do not need to explain your illness.",
+   "start": 4271,
+   "end": 4398
+  },
+  {
+   "text": "Helios Labs also offers a monthly wellbeing allowance that can be spent on sports, therapy, or classes.",
+   "start": 4400,
+   "end": 4503
+  },
+  {
+   "text": "Talking about stress or burnout is encouraged, and managers are trained to help you adjust your workload.",
+   "start": 4504,
+   "end": 4609
+  }
+ ],
+ "similarities": [
+  0.3608352541923523,
+  0.4671986699104309,
+  0.40453481674194336,
+  0.2174844741821289,
+  0.02774783968925476,
+  0.4187159538269043,
+  0.08380140364170074,
+  0.10840272903442383,
+  0.16864711046218872,
+  0.4386770725250244,
+  0.2775455713272095,
+  0.2564665377140045,
+  0.17028513550758362,
+  0.10873302817344666,
+  0.4491468667984009,
+  0.0449211411178112,
+  0.1808195263147354,
+  0.19355878233909607,
+  0.20438191294670105,
+  0.053491804748773575,
+  0.23503199219703674,
+  0.3886224627494812,
+  0.3728560209274292,
+  0.4177744686603546,
+  0.4893750548362732,
+  0.260315865278244,
+  0.33167582750320435,
+  0.37694674730300903,
+  0.557492733001709,
+  0.2218477725982666,
+  0.16223645210266113,
+  0.23295089602470398,
+  0.13712576031684875,
+  0.3057534396648407,
+  0.406919002532959,
+  0.5288177728652954,
+  0.40153729915618896,
+  0.06521876901388168,
+  0.5329755544662476,
+  0.2358129322528839,
+  0.07803327590227127,
+  0.1583818793296814,
+  0.3018546998500824,
+  0.2346215546131134,
+  0.18916691839694977,
+  0.175575852394104,
+  0.158437579870224,
+  0.26385730504989624
+ ],
+ "boundaries": [
+  5,
+  7,
+  8,
+  14,
+  16,
+  20,
+  33,
+  38,
+  41,
+  42
+ ],
+ "chunks": [
+  {
+   "text": "This guide is a synthetic sample document. Helios Labs is a fictional company, and the text was written to demonstrate document chunking. Helios Labs builds software that helps solar farms forecast how much energy they will produce. Our customers are grid operators and energy traders who depend on accurate predictions every fifteen minutes. The engineering team has about sixty people spread across three offices and many home offices.",
+   "start": 44,
+   "end": 509,
+   "first_sentence": 0,
+   "sentences": 5,
+   "chars": 437
+  },
+  {
+   "text": "We value clear writing, small changes, and honest feedback. Most decisions are made in short design documents that anyone can comment on.",
+   "start": 511,
+   "end": 648,
+   "first_sentence": 5,
+   "sentences": 2,
+   "chars": 137
+  },
+  {
+   "text": "If something in this guide is wrong or out of date, please fix it yourself.",
+   "start": 649,
+   "end": 724,
+   "first_sentence": 7,
+   "sentences": 1,
+   "chars": 75
+  },
+  {
+   "text": "Your laptop arrives with the operating system and security tools already installed. On your first day, sign in with the temporary password from your welcome email and choose a new passphrase of at least fourteen characters. Then register your hardware security key, which you will need for every sign-in. Install the developer toolkit from the self-service portal. It includes Git, Docker, Python, and the command line tools for our cloud provider. Clone the main repository and run the setup script, which downloads dependencies and starts a local copy of the forecasting service.",
+   "start": 753,
+   "end": 1335,
+   "first_sentence": 8,
+   "sentences": 6,
+   "chars": 581
+  },
+  {
+   "text": "Every change to the main branch goes through a pull request. Keep pull requests small, ideally under four hundred lines, so that reviewers can understand them in one sitting.",
+   "start": 1353,
+   "end": 1527,
+   "first_sentence": 14,
+   "sentences": 2,
+   "chars": 174
+  },
+  {
+   "text": "Describe what the change does and why, and link the related ticket. At least one teammate must approve a pull request before it is merged. Reviewers should respond within one working day. Comments are about the code, never about the person who wrote it.",
+   "start": 1528,
+   "end": 1782,
+   "first_sentence": 16,
+   "sentences": 4,
+   "chars": 253
+  },
+  {
+   "text": "Automated tests and linting must pass before the merge button becomes available. Deployments are fully automated. When a pull request is merged, the pipeline builds a container image, runs the test suite, and deploys to the staging environment. After smoke tests pass in staging, the release rolls out to production in stages, starting with five percent of traffic. If error rates or latency increase during the rollout, the pipeline stops and rolls back automatically. Engineers can also trigger a rollback with a single command. Never deploy on Friday afternoons unless you are fixing an active incident. An incident is any unplanned problem that affects customers, such as missing forecasts or a slow API. Anyone can declare an incident in the chat tool, which creates a dedicated channel and pages the on-call engineer. The on-call engineer must acknowledge the page within five minutes. Every serious incident has an incident commander who coordinates the response and keeps a timeline. Customers are updated on the status page at least every thirty minutes. Within five working days, the team writes a blameless postmortem that lists what went wrong and the actions that will prevent it from happening again.",
+   "start": 1783,
+   "end": 3057,
+   "first_sentence": 20,
+   "sentences": 13,
+   "chars": 1214
+  },
+  {
+   "text": "Our forecasting data lives in a managed PostgreSQL database. Full backups are taken every night, and transaction logs are archived every five minutes, so the database can be restored to almost any moment in the last thirty days. Backups are encrypted and copied to a second region. Once a month, an automated job restores the latest backup into an isolated environment and checks that the data is complete. A backup that has never been restored cannot be trusted, so a failed restore test is treated as an incident.",
+   "start": 3080,
+   "end": 3596,
+   "first_sentence": 33,
+   "sentences": 5,
+   "chars": 515
+  },
+  {
+   "text": "Business travel must be approved by your manager before you book anything. Book flights and hotels through the travel portal so that the company knows where you are in an emergency. Economy class is standard for flights shorter than six hours.",
+   "start": 3622,
+   "end": 3865,
+   "first_sentence": 38,
+   "sentences": 3,
+   "chars": 243
+  },
+  {
+   "text": "Submit expense claims within thirty days, with a photo of every receipt.",
+   "start": 3867,
+   "end": 3939,
+   "first_sentence": 41,
+   "sentences": 1,
+   "chars": 72
+  },
+  {
+   "text": "Meals are reimbursed up to the daily limit for the city you are visiting. Claims are approved by your manager and paid with your next salary. Full-time employees receive twenty-five days of paid holiday each year, plus public holidays. Please take at least two weeks in a row once a year to rest properly. If you are sick, tell your manager in the morning and record the day in the HR system; you do not need to explain your illness. Helios Labs also offers a monthly wellbeing allowance that can be spent on sports, therapy, or classes. Talking about stress or burnout is encouraged, and managers are trained to help you adjust your workload.",
+   "start": 3940,
+   "end": 4609,
+   "first_sentence": 42,
+   "sentences": 7,
+   "chars": 643
+  }
+ ]
+}

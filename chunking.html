@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChunkStudio – Interactive Document Chunking Visualizer</title>
+<style>
+:root{
+  --bg:#f6f7fb; --panel:#fff; --ink:#1d2333; --muted:#6b7385; --line:#e3e6ef;
+  --accent:#4f46e5; --accent-soft:#eef0ff; --py:#047857; --py-soft:#e7f7f0; --sim:#b45309; --sim-soft:#fff4e5;
+  --warn:#b91c1c; --warn-soft:#fdecec; --radius:12px;
+  --mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+a{color:var(--accent)}
+header{background:linear-gradient(120deg,#1e1b4b,#4338ca 60%,#6366f1);color:#fff;padding:28px 32px 24px}
+header h1{margin:0;font-size:28px;letter-spacing:-.02em}
+header p{margin:6px 0 0;opacity:.85;max-width:820px}
+nav{display:flex;gap:18px;margin-top:14px;font-size:14px}
+nav a{color:#c7d2fe;text-decoration:none}nav a:hover{color:#fff}
+main{max-width:1320px;margin:0 auto;padding:22px 24px 60px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;margin-bottom:18px}
+h2{font-size:21px;margin:34px 0 12px;letter-spacing:-.01em}
+h3{font-size:16px;margin:0 0 8px}
+.muted{color:var(--muted)}
+.row{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+
+/* strategy tabs */
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 15px;cursor:pointer;font:inherit;font-size:14px;color:var(--ink)}
+.tab.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.mode{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.mode button{border:0;background:#fff;padding:7px 14px;font:inherit;font-size:13.5px;cursor:pointer;color:var(--muted)}
+.mode button.on.sim{background:var(--sim-soft);color:var(--sim);font-weight:600}
+.mode button.on.py{background:var(--py-soft);color:var(--py);font-weight:600}
+.badge{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px}
+.badge.py{background:var(--py-soft);color:var(--py)}
+.badge.sim{background:var(--sim-soft);color:var(--sim)}
+.source-note{font-size:13px;margin-top:10px;padding:8px 12px;border-radius:8px}
+.source-note.py{background:var(--py-soft);color:#065f46}
+.source-note.sim{background:var(--sim-soft);color:#7c2d12}
+
+/* controls */
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px 22px;margin-top:14px}
+.ctl label{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:4px}
+.ctl label b{color:var(--ink);font-family:var(--mono)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+input[type=range]:disabled{opacity:.35}
+.player{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 12px;font:inherit;font-size:13.5px;cursor:pointer;color:var(--ink)}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn:disabled{opacity:.4;cursor:default}
+.progress{font-family:var(--mono);font-size:13px;color:var(--muted);margin-left:6px}
+
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:14px}
+.stat{background:var(--bg);border-radius:10px;padding:10px 12px}
+.stat .v{font-size:20px;font-weight:700;font-family:var(--mono)}
+.stat .k{font-size:12px;color:var(--muted)}
+.warnings{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.warn{background:var(--warn-soft);color:var(--warn);border-radius:8px;padding:8px 12px;font-size:13.5px}
+.ok{background:var(--py-soft);color:#065f46;border-radius:8px;padding:8px 12px;font-size:13.5px}
+
+/* timeline svg */
+#timeline{width:100%;height:auto;display:block;margin-top:6px}
+#timeline .chunk-rect{transform-box:fill-box;transform-origin:left center;transform:scaleX(0);transition:transform .45s ease}
+#timeline .chunk-rect.show{transform:scaleX(1)}
+#timeline .window{transition:x .45s ease,width .45s ease,opacity .3s;fill:none;stroke:#111827;stroke-width:2;stroke-dasharray:5 4}
+#simchart{width:100%;height:auto;display:block}
+
+/* main split */
+.split{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:980px){.split{grid-template-columns:1fr}}
+.doc{font-family:var(--mono);font-size:12.8px;line-height:1.75;white-space:pre-wrap;word-wrap:break-word;max-height:640px;overflow:auto;padding:14px;background:#fbfbfd;border:1px solid var(--line);border-radius:10px}
+.doc .seg{border-radius:3px;transition:background-color .35s,box-shadow .2s}
+.doc .seg.pending{color:#9aa1b1}
+.doc .seg.overlap{color:#111;font-weight:600}
+.doc .seg.hl{box-shadow:0 0 0 2px #111827}
+.doc .cut{display:inline-block;color:var(--warn);font-weight:700;padding:0 2px;animation:pop .4s ease}
+@keyframes pop{from{transform:scale(2.2);opacity:0}to{transform:scale(1);opacity:1}}
+.cards{display:flex;flex-direction:column;gap:10px;max-height:700px;overflow:auto;padding-right:4px}
+.card{border:1px solid var(--line);border-left-width:6px;border-radius:10px;padding:10px 12px;background:#fff;animation:slidein .4s ease}
+@keyframes slidein{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+.card .meta{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);margin-bottom:4px;gap:8px}
+.card .txt{font-family:var(--mono);font-size:12px;white-space:pre-wrap;max-height:120px;overflow:auto}
+.card mark{background:repeating-linear-gradient(45deg,#fde68a,#fde68a 4px,#fcd34d 4px,#fcd34d 8px);border-radius:2px}
+.legend{display:flex;gap:16px;font-size:12.5px;color:var(--muted);flex-wrap:wrap;margin:6px 0 10px}
+.legend i{display:inline-block;width:22px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+
+/* learn */
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.concept p{margin:6px 0}
+.tokens{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.tok{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;background:var(--accent-soft);color:#3730a3}
+.tok.sub{background:#fef3c7;color:#92400e}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.analysis h3{display:flex;align-items:center;gap:8px}
+.analysis dl{margin:0}.analysis dt{font-weight:600;font-size:13px;margin-top:8px;color:var(--accent)}.analysis dd{margin:2px 0 0}
+pre.code{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px 16px;overflow:auto;font-size:12.5px;line-height:1.55;max-height:520px;margin:10px 0 0}
+.pitfalls .btn{margin-top:8px}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:24px}
+</style>
+</head>
+<body>
+<header>
+  <h1>✂️ ChunkStudio</h1>
+  <p>An interactive look at how RAG systems split documents into chunks. You can compare four strategies on the same document: fixed-size tokens, recursive, structure-based and semantic.</p>
+  <nav><a href="#studio">Studio</a><a href="#concepts">Concepts</a><a href="#pitfalls">Pitfalls</a><a href="#analysis">Engineering analysis</a><a href="#python">Python code &amp; results</a></nav>
+</header>
+
+<main>
+<section id="studio">
+  <div class="panel">
+    <div class="row" style="justify-content:space-between">
+      <div class="tabs" id="tabs"></div>
+      <div class="mode" id="mode">
+        <button class="sim" data-mode="sim">Browser simulation</button>
+        <button class="py" data-mode="py">Actual Python result</button>
+      </div>
+    </div>
+    <div id="sourceNote" class="source-note"></div>
+
+    <div class="controls">
+      <div class="ctl" id="ctlSize"><label><span id="sizeLabel">Chunk size</span><b id="sizeVal"></b></label><input type="range" id="size"></div>
+      <div class="ctl" id="ctlOverlap"><label><span>Overlap</span><b id="overlapVal"></b></label><input type="range" id="overlap"></div>
+      <div class="ctl" id="ctlThreshold"><label><span>Similarity threshold</span><b id="thresholdVal"></b></label><input type="range" id="threshold" min="0" max="0.6" step="any"></div>
+      <div class="ctl"><label><span>Animation speed</span><b id="speedVal"></b></label><input type="range" id="speed" min="1" max="10" value="5"></div>
+    </div>
+
+    <div class="row" style="margin-top:14px;justify-content:space-between">
+      <div class="player">
+        <button class="btn primary" id="play">▶ Play</button>
+        <button class="btn" id="pause">⏸ Pause</button>
+        <button class="btn" id="step">⏭ Step</button>
+        <button class="btn" id="replay">↺ Replay</button>
+        <button class="btn" id="all">⏩ Show all</button>
+        <span class="progress" id="progress"></span>
+      </div>
+    </div>
+
+    <div class="stats" id="stats"></div>
+    <div class="warnings" id="warnings"></div>
+  </div>
+
+  <div class="panel">
+    <h3 id="vizTitle">Document map</h3>
+    <div class="muted" style="font-size:13px" id="vizHelp"></div>
+    <svg id="timeline" viewBox="0 0 1000 120" preserveAspectRatio="none"></svg>
+    <svg id="simchart" viewBox="0 0 1000 230" style="display:none"></svg>
+  </div>
+
+  <div class="split">
+    <div class="panel">
+      <h3>Document preview</h3>
+      <div class="legend">
+        <span><i style="background:#e5e7eb"></i>Not yet chunked</span>
+        <span><i style="background:linear-gradient(90deg,#c7d2fe,#fde68a)"></i>Colour = chunk</span>
+        <span><i style="background:repeating-linear-gradient(45deg,#fde68a,#fde68a 4px,#fcd34d 4px,#fcd34d 8px)"></i>Overlap (stored twice)</span>
+        <span><b style="color:var(--warn)">✂</b> Semantic boundary</span>
+      </div>
+      <div class="doc" id="doc"></div>
+    </div>
+    <div class="panel">
+      <h3>Chunks <span class="muted" id="chunkCount" style="font-weight:400"></span></h3>
+      <div class="muted" style="font-size:12.5px;margin-bottom:8px">Hover a chunk to highlight it in the document. <mark style="background:#fde68a">Striped text</mark> is shared with the previous chunk.</div>
+      <div class="cards" id="cards"></div>
+    </div>
+  </div>
+</section>
+
+<section id="concepts">
+  <h2>Concepts</h2>
+  <div class="grid2">
+    <div class="panel concept">
+      <h3>Tokenization</h3>
+      <p>Embedding models don't read characters or words. They read <b>tokens</b>, pieces of words from a fixed vocabulary. all-MiniLM-L6-v2 uses WordPiece: common words are one token, rarer words are split, and continuation pieces start with <code>##</code>. The model reads at most <b>256 tokens</b> and silently drops the rest.</p>
+      <p class="muted" style="font-size:13px">Actual tokens of the sample document's first line (exported by <code>fixed_size.py</code>):</p>
+      <div class="tokens" id="tokenDemo"></div>
+    </div>
+    <div class="panel concept">
+      <h3>Sliding windows</h3>
+      <p>Fixed-size chunking moves a window of <i>N</i> tokens along the text. After each chunk the window advances by <i>N − overlap</i> tokens. The dashed frame in the document map is that window. The method is simple and predictable, but the window doesn't know where sentences or words end.</p>
+    </div>
+    <div class="panel concept">
+      <h3>Overlap</h3>
+      <p>Overlap repeats the end of one chunk at the start of the next, so a sentence cut at a boundary still appears whole in one of the two chunks. The cost is that overlapping text is embedded and stored twice, and searches can return near-duplicate chunks. In LangChain's recursive splitter, overlap is a <b>maximum</b>: it's only applied when small pieces are merged, so some neighbouring chunks share nothing.</p>
+    </div>
+    <div class="panel concept">
+      <h3>Natural text boundaries</h3>
+      <p>Paragraph breaks, line breaks, sentence ends and headings are places where the author already separated ideas. The recursive and structure-based strategies prefer to cut there, so each chunk tends to hold complete thoughts and makes sense on its own.</p>
+    </div>
+    <div class="panel concept">
+      <h3>Semantic boundaries</h3>
+      <p>Semantic chunking embeds every sentence and compares each one with the next. When neighbouring sentences are about different things, their cosine similarity drops. Positions below a threshold become chunk boundaries. This needs no headings, but it costs one embedding per sentence and depends on a threshold that has to be tuned.</p>
+    </div>
+  </div>
+</section>
+
+<section id="pitfalls">
+  <h2>Pitfalls: too small, too large, too much overlap</h2>
+  <div class="grid2 pitfalls">
+    <div class="panel"><h3>Chunks too small</h3><p>Each chunk holds a fragment, such as half a sentence or a heading with no body. Its embedding has little context, so search matches on shallow word overlap, and the index needs many more vectors.</p><button class="btn" data-preset="small">Show me</button></div>
+    <div class="panel"><h3>Chunks too large</h3><p>One chunk mixes several topics, so its embedding is a blurred average that matches nothing strongly. Past the model's 256-token limit, the extra text isn't embedded at all, and RAG prompts fill up with irrelevant text.</p><button class="btn" data-preset="large">Show me</button></div>
+    <div class="panel"><h3>Excessive overlap</h3><p>At 50% overlap or more, most text is stored at least twice. Storage and embedding costs grow, and the top-k results fill up with near-copies of the same passage.</p><button class="btn" data-preset="overlap">Show me</button></div>
+    <div class="panel"><h3>Back to balanced</h3><p>The defaults used by the Python exercises. They're a reasonable starting point, not a universal answer: the right size depends on the documents, the questions and the embedding model.</p><button class="btn" data-preset="default">Reset to defaults</button></div>
+  </div>
+</section>
+
+<section id="analysis">
+  <h2>Engineering analysis</h2>
+  <p class="muted">No strategy is universally best. Pick by document type, by how much structure the source has, and by measuring retrieval quality on your own questions.</p>
+  <div class="grid2" id="analysisCards"></div>
+</section>
+
+<section id="python">
+  <h2>Python exercises &amp; actual results</h2>
+  <div class="panel">
+    <h3>Actual output at default settings <span class="badge py">Python</span></h3>
+    <p class="muted" style="font-size:13px">Generated by running the four scripts on <code>data/sample_document.txt</code>, then embedded in this page by <code>build_html.py</code>.</p>
+    <table id="pyTable"></table>
+  </div>
+  <div class="panel">
+    <div class="tabs" id="codeTabs"></div>
+    <pre class="code" id="code"></pre>
+  </div>
+</section>
+</main>
+<footer>ChunkStudio · The sample document is synthetic (Helios Labs is a fictional company) · Python results produced with LangChain text splitters and all-MiniLM-L6-v2</footer>
+
+<!-- Real Python results, sample document and source code. Injected by build_html.py. -->
+<script id="chunk-data" type="application/json">{"document":"# Helios Labs Engineering Onboarding Guide\n\nThis guide is a synthetic sample document. Helios Labs is a fictional company, and the text was written to demonstrate document chunking.\n\n## Welcome to Helios Labs\n\nHelios Labs builds software that helps solar farms forecast how much energy they will produce. Our customers are grid operators and energy traders who depend on accurate predictions every fifteen minutes. The engineering team has about sixty people spread across three offices and many home offices.\n\nWe value clear writing, small changes, and honest feedback. Most decisions are made in short design documents that anyone can comment on. If something in this guide is wrong or out of date, please fix it yourself.\n\n## Setting Up Your Laptop\n\nYour laptop arrives with the operating system and security tools already installed. On your first day, sign in with the temporary password from your welcome email and choose a new passphrase of at least fourteen characters. Then register your hardware security key, which you will need for every sign-in.\n\nInstall the developer toolkit from the self-service portal. It includes Git, Docker, Python, and the command line tools for our cloud provider. Clone the main repository and run the setup script, which downloads dependencies and starts a local copy of the forecasting service.\n\n## Code Review\n\nEvery change to the main branch goes through a pull request. Keep pull requests small, ideally under four hundred lines, so that reviewers can understand them in one sitting. Describe what the change does and why, and link the related ticket.\n\nAt least one teammate must approve a pull request before it is merged. Reviewers should respond within one working day. Comments are about the code, never about the person who wrote it. Automated tests and linting must pass before the merge button becomes available.\n\n## Deploying to Production\n\nDeployments are fully automated. When a pull request is merged, the pipeline builds a container image, runs the test suite, and deploys to the staging environment. After smoke tests pass in staging, the release rolls out to production in stages, starting with five percent of traffic.\n\nIf error rates or latency increase during the rollout, the pipeline stops and rolls back automatically. Engineers can also trigger a rollback with a single command. Never deploy on Friday afternoons unless you are fixing an active incident.\n\n## Responding to Incidents\n\nAn incident is any unplanned problem that affects customers, such as missing forecasts or a slow API. Anyone can declare an incident in the chat tool, which creates a dedicated channel and pages the on-call engineer. The on-call engineer must acknowledge the page within five minutes.\n\nEvery serious incident has an incident commander who coordinates the response and keeps a timeline. Customers are updated on the status page at least every thirty minutes. Within five working days, the team writes a blameless postmortem that lists what went wrong and the actions that will prevent it from happening again.\n\n## Database Backups\n\nOur forecasting data lives in a managed PostgreSQL database. Full backups are taken every night, and transaction logs are archived every five minutes, so the database can be restored to almost any moment in the last thirty days. Backups are encrypted and copied to a second region.\n\nOnce a month, an automated job restores the latest backup into an isolated environment and checks that the data is complete. A backup that has never been restored cannot be trusted, so a failed restore test is treated as an incident.\n\n## Travel and Expenses\n\nBusiness travel must be approved by your manager before you book anything. Book flights and hotels through the travel portal so that the company knows where you are in an emergency. Economy class is standard for flights shorter than six hours.\n\nSubmit expense claims within thirty days, with a photo of every receipt. Meals are reimbursed up to the daily limit for the city you are visiting. Claims are approved by your manager and paid with your next salary.\n\n## Health and Time Off\n\nFull-time employees receive twenty-five days of paid holiday each year, plus public holidays. Please take at least two weeks in a row once a year to rest properly. If you are sick, tell your manager in the morning and record the day in the HR system; you do not need to explain your illness.\n\nHelios Labs also offers a monthly wellbeing allowance that can be spent on sports, therapy, or classes. Talking about stress or burnout is encouraged, and managers are trained to help you adjust your workload.\n","fixed":{"strategy":"fixed_size","unit":"tokens","model":"sentence-transformers/all-MiniLM-L6-v2","params":{"chunk_size":100,"overlap":20},"token_count":914,"tokens":["#","he","##lio","##s","labs","engineering","onboard","##ing","guide","this","guide","is","a","synthetic","sample","document",".","he","##lio","##s","labs","is","a","fictional","company",",","and","the","text","was","written","to","demonstrate","document","chunk","##ing",".","#","#","welcome","to","he","##lio","##s","labs","he","##lio","##s","labs","builds","software","that","helps","solar","farms","forecast","how","much","energy","they","will","produce",".","our","customers","are","grid","operators","and","energy","traders","who","depend","on","accurate","predictions","every","fifteen","minutes",".","the","engineering","team","has","about","sixty","people","spread","across","three","offices","and","many","home","offices",".","we","value","clear","writing",",","small","changes",",","and","honest","feedback",".","most","decisions","are","made","in","short","design","documents","that","anyone","can","comment","on",".","if","something","in","this","guide","is","wrong","or","out","of","date",",","please","fix","it","yourself",".","#","#","setting","up","your","laptop","your","laptop","arrives","with","the","operating","system","and","security","tools","already","installed",".","on","your","first","day",",","sign","in","with","the","temporary","password","from","your","welcome","email","and","choose","a","new","pass","##ph","##rase","of","at","least","fourteen","characters",".","then","register","your","hardware","security","key",",","which","you","will","need","for","every","sign","-","in",".","install","the","developer","tool","##kit","from","the","self","-","service","portal",".","it","includes","gi","##t",",","dock","##er",",","python",",","and","the","command","line","tools","for","our","cloud","provider",".","clone","the","main","repository","and","run","the","setup","script",",","which","downloads","depend","##encies","and","starts","a","local","copy","of","the","forecast","##ing","service",".","#","#","code","review","every","change","to","the","main","branch","goes","through","a","pull","request",".","keep","pull","requests","small",",","ideally","under","four","hundred","lines",",","so","that","reviewers","can","understand","them","in","one","sitting",".","describe","what","the","change","does","and","why",",","and","link","the","related","ticket",".","at","least","one","teammate","must","approve","a","pull","request","before","it","is","merged",".","reviewers","should","respond","within","one","working","day",".","comments","are","about","the","code",",","never","about","the","person","who","wrote","it",".","automated","tests","and","lin","##ting","must","pass","before","the","merge","button","becomes","available",".","#","#","deploy","##ing","to","production","deployment","##s","are","fully","automated",".","when","a","pull","request","is","merged",",","the","pipeline","builds","a","container","image",",","runs","the","test","suite",",","and","deploy","##s","to","the","staging","environment",".","after","smoke","tests","pass","in","staging",",","the","release","rolls","out","to","production","in","stages",",","starting","with","five","percent","of","traffic",".","if","error","rates","or","late","##ncy","increase","during","the","roll","##out",",","the","pipeline","stops","and","rolls","back","automatically",".","engineers","can","also","trigger","a","roll","##back","with","a","single","command",".","never","deploy","on","friday","afternoons","unless","you","are","fixing","an","active","incident",".","#","#","responding","to","incidents","an","incident","is","any","un","##pl","##anne","##d","problem","that","affects","customers",",","such","as","missing","forecast","##s","or","a","slow","api",".","anyone","can","declare","an","incident","in","the","chat","tool",",","which","creates","a","dedicated","channel","and","pages","the","on","-","call","engineer",".","the","on","-","call","engineer","must","acknowledge","the","page","within","five","minutes",".","every","serious","incident","has","an","incident","commander","who","coordinates","the","response","and","keeps","a","timeline",".","customers","are","updated","on","the","status","page","at","least","every","thirty","minutes",".","within","five","working","days",",","the","team","writes","a","blame","##less","post","##mo","##rte","##m","that","lists","what","went","wrong","and","the","actions","that","will","prevent","it","from","happening","again",".","#","#","database","backup","##s","our","forecast","##ing","data","lives","in","a","managed","post","##gre","##s","##q","##l","database",".","full","backup","##s","are","taken","every","night",",","and","transaction","logs","are","archived","every","five","minutes",",","so","the","database","can","be","restored","to","almost","any","moment","in","the","last","thirty","days",".","backup","##s","are","en","##cr","##yp","##ted","and","copied","to","a","second","region",".","once","a","month",",","an","automated","job","restore","##s","the","latest","backup","into","an","isolated","environment","and","checks","that","the","data","is","complete",".","a","backup","that","has","never","been","restored","cannot","be","trusted",",","so","a","failed","restore","test","is","treated","as","an","incident",".","#","#","travel","and","expenses","business","travel","must","be","approved","by","your","manager","before","you","book","anything",".","book","flights","and","hotels","through","the","travel","portal","so","that","the","company","knows","where","you","are","in","an","emergency",".","economy","class","is","standard","for","flights","shorter","than","six","hours",".","submit","expense","claims","within","thirty","days",",","with","a","photo","of","every","receipt",".","meals","are","rei","##mb","##urse","##d","up","to","the","daily","limit","for","the","city","you","are","visiting",".","claims","are","approved","by","your","manager","and","paid","with","your","next","salary",".","#","#","health","and","time","off","full","-","time","employees","receive","twenty","-","five","days","of","paid","holiday","each","year",",","plus","public","holidays",".","please","take","at","least","two","weeks","in","a","row","once","a","year","to","rest","properly",".","if","you","are","sick",",","tell","your","manager","in","the","morning","and","record","the","day","in","the","hr","system",";","you","do","not","need","to","explain","your","illness",".","he","##lio","##s","labs","also","offers","a","monthly","well","##bei","##ng","allowance","that","can","be","spent","on","sports",",","therapy",",","or","classes",".","talking","about","stress","or","burn","##out","is","encouraged",",","and","managers","are","trained","to","help","you","adjust","your","work","##load","."],"offsets":[[0,1],[2,4],[4,7],[7,8],[9,13],[14,25],[26,33],[33,36],[37,42],[44,48],[49,54],[55,57],[58,59],[60,69],[70,76],[77,85],[85,86],[87,89],[89,92],[92,93],[94,98],[99,101],[102,103],[104,113],[114,121],[121,122],[123,126],[127,130],[131,135],[136,139],[140,147],[148,150],[151,162],[163,171],[172,177],[177,180],[180,181],[183,184],[184,185],[186,193],[194,196],[197,199],[199,202],[202,203],[204,208],[210,212],[212,215],[215,216],[217,221],[222,228],[229,237],[238,242],[243,248],[249,254],[255,260],[261,269],[270,273],[274,278],[279,285],[286,290],[291,295],[296,303],[303,304],[305,308],[309,318],[319,322],[323,327],[328,337],[338,341],[342,348],[349,356],[357,360],[361,367],[368,370],[371,379],[380,391],[392,397],[398,405],[406,413],[413,414],[415,418],[419,430],[431,435],[436,439],[440,445],[446,451],[452,458],[459,465],[466,472],[473,478],[479,486],[487,490],[491,495],[496,500],[501,508],[508,509],[511,513],[514,519],[520,525],[526,533],[533,534],[535,540],[541,548],[548,549],[550,553],[554,560],[561,569],[569,570],[571,575],[576,585],[586,589],[590,594],[595,597],[598,603],[604,610],[611,620],[621,625],[626,632],[633,636],[637,644],[645,647],[647,648],[649,651],[652,661],[662,664],[665,669],[670,675],[676,678],[679,684],[685,687],[688,691],[692,694],[695,699],[699,700],[701,707],[708,711],[712,714],[715,723],[723,724],[726,727],[727,728],[729,736],[737,739],[740,744],[745,751],[753,757],[758,764],[765,772],[773,777],[778,781],[782,791],[792,798],[799,802],[803,811],[812,817],[818,825],[826,835],[835,836],[837,839],[840,844],[845,850],[851,854],[854,855],[856,860],[861,863],[864,868],[869,872],[873,882],[883,891],[892,896],[897,901],[902,909],[910,915],[916,919],[920,926],[927,928],[929,932],[933,937],[937,939],[939,943],[944,946],[947,949],[950,955],[956,964],[965,975],[975,976],[977,981],[982,990],[991,995],[996,1004],[1005,1013],[1014,1017],[1017,1018],[1019,1024],[1025,1028],[1029,1033],[1034,1038],[1039,1042],[1043,1048],[1049,1053],[1053,1054],[1054,1056],[1056,1057],[1059,1066],[1067,1070],[1071,1080],[1081,1085],[1085,1088],[1089,1093],[1094,1097],[1098,1102],[1102,1103],[1103,1110],[1111,1117],[1117,1118],[1119,1121],[1122,1130],[1131,1133],[1133,1134],[1134,1135],[1136,1140],[1140,1142],[1142,1143],[1144,1150],[1150,1151],[1152,1155],[1156,1159],[1160,1167],[1168,1172],[1173,1178],[1179,1182],[1183,1186],[1187,1192],[1193,1201],[1201,1202],[1203,1208],[1209,1212],[1213,1217],[1218,1228],[1229,1232],[1233,1236],[1237,1240],[1241,1246],[1247,1253],[1253,1254],[1255,1260],[1261,1270],[1271,1277],[1277,1283],[1284,1287],[1288,1294],[1295,1296],[1297,1302],[1303,1307],[1308,1310],[1311,1314],[1315,1323],[1323,1326],[1327,1334],[1334,1335],[1337,1338],[1338,1339],[1340,1344],[1345,1351],[1353,1358],[1359,1365],[1366,1368],[1369,1372],[1373,1377],[1378,1384],[1385,1389],[1390,1397],[1398,1399],[1400,1404],[1405,1412],[1412,1413],[1414,1418],[1419,1423],[1424,1432],[1433,1438],[1438,1439],[1440,1447],[1448,1453],[1454,1458],[1459,1466],[1467,1472],[1472,1473],[1474,1476],[1477,1481],[1482,1491],[1492,1495],[1496,1506],[1507,1511],[1512,1514],[1515,1518],[1519,1526],[1526,1527],[1528,1536],[1537,1541],[1542,1545],[1546,1552],[1553,1557],[1558,1561],[1562,1565],[1565,1566],[1567,1570],[1571,1575],[1576,1579],[1580,1587],[1588,1594],[1594,1595],[1597,1599],[1600,1605],[1606,1609],[1610,1618],[1619,1623],[1624,1631],[1632,1633],[1634,1638],[1639,1646],[1647,1653],[1654,1656],[1657,1659],[1660,1666],[1666,1667],[1668,1677],[1678,1684],[1685,1692],[1693,1699],[1700,1703],[1704,1711],[1712,1715],[1715,1716],[1717,1725],[1726,1729],[1730,1735],[1736,1739],[1740,1744],[1744,1745],[1746,1751],[1752,1757],[1758,1761],[1762,1768],[1769,1772],[1773,1778],[1779,1781],[1781,1782],[1783,1792],[1793,1798],[1799,1802],[1803,1806],[1806,1810],[1811,1815],[1816,1820],[1821,1827],[1828,1831],[1832,1837],[1838,1844],[1845,1852],[1853,1862],[1862,1863],[1865,1866],[1866,1867],[1868,1874],[1874,1877],[1878,1880],[1881,1891],[1893,1903],[1903,1904],[1905,1908],[1909,1914],[1915,1924],[1924,1925],[1926,1930],[1931,1932],[1933,1937],[1938,1945],[1946,1948],[1949,1955],[1955,1956],[1957,1960],[1961,1969],[1970,1976],[1977,1978],[1979,1988],[1989,1994],[1994,1995],[1996,2000],[2001,2004],[2005,2009],[2010,2015],[2015,2016],[2017,2020],[2021,2027],[2027,2028],[2029,2031],[2032,2035],[2036,2043],[2044,2055],[2055,2056],[2057,2062],[2063,2068],[2069,2074],[2075,2079],[2080,2082],[2083,2090],[2090,2091],[2092,2095],[2096,2103],[2104,2109],[2110,2113],[2114,2116],[2117,2127],[2128,2130],[2131,2137],[2137,2138],[2139,2147],[2148,2152],[2153,2157],[2158,2165],[2166,2168],[2169,2176],[2176,2177],[2179,2181],[2182,2187],[2188,2193],[2194,2196],[2197,2201],[2201,2204],[2205,2213],[2214,2220],[2221,2224],[2225,2229],[2229,2232],[2232,2233],[2234,2237],[2238,2246],[2247,2252],[2253,2256],[2257,2262],[2263,2267],[2268,2281],[2281,2282],[2283,2292],[2293,2296],[2297,2301],[2302,2309],[2310,2311],[2312,2316],[2316,2320],[2321,2325],[2326,2327],[2328,2334],[2335,2342],[2342,2343],[2344,2349],[2350,2356],[2357,2359],[2360,2366],[2367,2377],[2378,2384],[2385,2388],[2389,2392],[2393,2399],[2400,2402],[2403,2409],[2410,2418],[2418,2419],[2421,2422],[2422,2423],[2424,2434],[2435,2437],[2438,2447],[2449,2451],[2452,2460],[2461,2463],[2464,2467],[2468,2470],[2470,2472],[2472,2476],[2476,2477],[2478,2485],[2486,2490],[2491,2498],[2499,2508],[2508,2509],[2510,2514],[2515,2517],[2518,2525],[2526,2534],[2534,2535],[2536,2538],[2539,2540],[2541,2545],[2546,2549],[2549,2550],[2551,2557],[2558,2561],[2562,2569],[2570,2572],[2573,2581],[2582,2584],[2585,2588],[2589,2593],[2594,2598],[2598,2599],[2600,2605],[2606,2613],[2614,2615],[2616,2625],[2626,2633],[2634,2637],[2638,2643],[2644,2647],[2648,2650],[2650,2651],[2651,2655],[2656,2664],[2664,2665],[2666,2669],[2670,2672],[2672,2673],[2673,2677],[2678,2686],[2687,2691],[2692,2703],[2704,2707],[2708,2712],[2713,2719],[2720,2724],[2725,2732],[2732,2733],[2735,2740],[2741,2748],[2749,2757],[2758,2761],[2762,2764],[2765,2773],[2774,2783],[2784,2787],[2788,2799],[2800,2803],[2804,2812],[2813,2816],[2817,2822],[2823,2824],[2825,2833],[2833,2834],[2835,2844],[2845,2848],[2849,2856],[2857,2859],[2860,2863],[2864,2870],[2871,2875],[2876,2878],[2879,2884],[2885,2890],[2891,2897],[2898,2905],[2905,2906],[2907,2913],[2914,2918],[2919,2926],[2927,2931],[2931,2932],[2933,2936],[2937,2941],[2942,2948],[2949,2950],[2951,2956],[2956,2960],[2961,2965],[2965,2967],[2967,2970],[2970,2971],[2972,2976],[2977,2982],[2983,2987],[2988,2992],[2993,2998],[2999,3002],[3003,3006],[3007,3014],[3015,3019],[3020,3024],[3025,3032],[3033,3035],[3036,3040],[3041,3050],[3051,3056],[3056,3057],[3059,3060],[3060,3061],[3062,3070],[3071,3077],[3077,3078],[3080,3083],[3084,3092],[3092,3095],[3096,3100],[3101,3106],[3107,3109],[3110,3111],[3112,3119],[3120,3124],[3124,3127],[3127,3128],[3128,3129],[3129,3130],[3131,3139],[3139,3140],[3141,3145],[3146,3152],[3152,3153],[3154,3157],[3158,3163],[3164,3169],[3170,3175],[3175,3176],[3177,3180],[3181,3192],[3193,3197],[3198,3201],[3202,3210],[3211,3216],[3217,3221],[3222,3229],[3229,3230],[3231,3233],[3234,3237],[3238,3246],[3247,3250],[3251,3253],[3254,3262],[3263,3265],[3266,3272],[3273,3276],[3277,3283],[3284,3286],[3287,3290],[3291,3295],[3296,3302],[3303,3307],[3307,3308],[3309,3315],[3315,3316],[3317,3320],[3321,3323],[3323,3325],[3325,3327],[3327,3330],[3331,3334],[3335,3341],[3342,3344],[3345,3346],[3347,3353],[3354,3360],[3360,3361],[3363,3367],[3368,3369],[3370,3375],[3375,3376],[3377,3379],[3380,3389],[3390,3393],[3394,3401],[3401,3402],[3403,3406],[3407,3413],[3414,3420],[3421,3425],[3426,3428],[3429,3437],[3438,3449],[3450,3453],[3454,3460],[3461,3465],[3466,3469],[3470,3474],[3475,3477],[3478,3486],[3486,3487],[3488,3489],[3490,3496],[3497,3501],[3502,3505],[3506,3511],[3512,3516],[3517,3525],[3526,3532],[3533,3535],[3536,3543],[3543,3544],[3545,3547],[3548,3549],[3550,3556],[3557,3564],[3565,3569],[3570,3572],[3573,3580],[3581,3583],[3584,3586],[3587,3595],[3595,3596],[3598,3599],[3599,3600],[3601,3607],[3608,3611],[3612,3620],[3622,3630],[3631,3637],[3638,3642],[3643,3645],[3646,3654],[3655,3657],[3658,3662],[3663,3670],[3671,3677],[3678,3681],[3682,3686],[3687,3695],[3695,3696],[3697,3701],[3702,3709],[3710,3713],[3714,3720],[3721,3728],[3729,3732],[3733,3739],[3740,3746],[3747,3749],[3750,3754],[3755,3758],[3759,3766],[3767,3772],[3773,3778],[3779,3782],[3783,3786],[3787,3789],[3790,3792],[3793,3802],[3802,3803],[3804,3811],[3812,3817],[3818,3820],[3821,3829],[3830,3833],[3834,3841],[3842,3849],[3850,3854],[3855,3858],[3859,3864],[3864,3865],[3867,3873],[3874,3881],[3882,3888],[3889,3895],[3896,3902],[3903,3907],[3907,3908],[3909,3913],[3914,3915],[3916,3921],[3922,3924],[3925,3930],[3931,3938],[3938,3939],[3940,3945],[3946,3949],[3950,3953],[3953,3955],[3955,3959],[3959,3960],[3961,3963],[3964,3966],[3967,3970],[3971,3976],[3977,3982],[3983,3986],[3987,3990],[3991,3995],[3996,3999],[4000,4003],[4004,4012],[4012,4013],[4014,4020],[4021,4024],[4025,4033],[4034,4036],[4037,4041],[4042,4049],[4050,4053],[4054,4058],[4059,4063],[4064,4068],[4069,4073],[4074,4080],[4080,4081],[4083,4084],[4084,4085],[4086,4092],[4093,4096],[4097,4101],[4102,4105],[4107,4111],[4111,4112],[4112,4116],[4117,4126],[4127,4134],[4135,4141],[4141,4142],[4142,4146],[4147,4151],[4152,4154],[4155,4159],[4160,4167],[4168,4172],[4173,4177],[4177,4178],[4179,4183],[4184,4190],[4191,4199],[4199,4200],[4201,4207],[4208,4212],[4213,4215],[4216,4221],[4222,4225],[4226,4231],[4232,4234],[4235,4236],[4237,4240],[4241,4245],[4246,4247],[4248,4252],[4253,4255],[4256,4260],[4261,4269],[4269,4270],[4271,4273],[4274,4277],[4278,4281],[4282,4286],[4286,4287],[4288,4292],[4293,4297],[4298,4305],[4306,4308],[4309,4312],[4313,4320],[4321,4324],[4325,4331],[4332,4335],[4336,4339],[4340,4342],[4343,4346],[4347,4349],[4350,4356],[4356,4357],[4358,4361],[4362,4364],[4365,4368],[4369,4373],[4374,4376],[4377,4384],[4385,4389],[4390,4397],[4397,4398],[4400,4402],[4402,4405],[4405,4406],[4407,4411],[4412,4416],[4417,4423],[4424,4425],[4426,4433],[4434,4438],[4438,4441],[4441,4443],[4444,4453],[4454,4458],[4459,4462],[4463,4465],[4466,4471],[4472,4474],[4475,4481],[4481,4482],[4483,4490],[4490,4491],[4492,4494],[4495,4502],[4502,4503],[4504,4511],[4512,4517],[4518,4524],[4525,4527],[4528,4532],[4532,4535],[4536,4538],[4539,4549],[4549,4550],[4551,4554],[4555,4563],[4564,4567],[4568,4575],[4576,4578],[4579,4583],[4584,4587],[4588,4594],[4595,4599],[4600,4604],[4604,4608],[4608,4609]],"chunks":[{"text":"# Helios Labs Engineering Onboarding Guide\n\nThis guide is a synthetic sample document. Helios Labs is a fictional company, and the text was written to demonstrate document chunking.\n\n## Welcome to Helios Labs\n\nHelios Labs builds software that helps solar farms forecast how much energy they will produce. Our customers are grid operators and energy traders who depend on accurate predictions every fifteen minutes. The engineering team has about sixty people spread across three offices and many home offices.\n\nWe value clear writing","start":0,"end":533,"first_token":0,"tokens":100},{"text":"The engineering team has about sixty people spread across three offices and many home offices.\n\nWe value clear writing, small changes, and honest feedback. Most decisions are made in short design documents that anyone can comment on. If something in this guide is wrong or out of date, please fix it yourself.\n\n## Setting Up Your Laptop\n\nYour laptop arrives with the operating system and security tools already installed. On your first day, sign in with the temporary password from your welcome email and choose a new passphrase","start":415,"end":943,"first_token":80,"tokens":100},{"text":"first day, sign in with the temporary password from your welcome email and choose a new passphrase of at least fourteen characters. Then register your hardware security key, which you will need for every sign-in.\n\nInstall the developer toolkit from the self-service portal. It includes Git, Docker, Python, and the command line tools for our cloud provider. Clone the main repository and run the setup script, which downloads dependencies and starts a local copy of the forecasting service.","start":845,"end":1335,"first_token":160,"tokens":100},{"text":"run the setup script, which downloads dependencies and starts a local copy of the forecasting service.\n\n## Code Review\n\nEvery change to the main branch goes through a pull request. Keep pull requests small, ideally under four hundred lines, so that reviewers can understand them in one sitting. Describe what the change does and why, and link the related ticket.\n\nAt least one teammate must approve a pull request before it is merged. Reviewers should respond within one working day. Comments are about the code, never","start":1233,"end":1751,"first_token":240,"tokens":100},{"text":"before it is merged. Reviewers should respond within one working day. Comments are about the code, never about the person who wrote it. Automated tests and linting must pass before the merge button becomes available.\n\n## Deploying to Production\n\nDeployments are fully automated. When a pull request is merged, the pipeline builds a container image, runs the test suite, and deploys to the staging environment. After smoke tests pass in staging, the release rolls out to production in stages, starting with five percent","start":1647,"end":2165,"first_token":320,"tokens":100},{"text":"After smoke tests pass in staging, the release rolls out to production in stages, starting with five percent of traffic.\n\nIf error rates or latency increase during the rollout, the pipeline stops and rolls back automatically. Engineers can also trigger a rollback with a single command. Never deploy on Friday afternoons unless you are fixing an active incident.\n\n## Responding to Incidents\n\nAn incident is any unplanned problem that affects customers, such as missing forecasts or a slow API. Anyone can declare an","start":2057,"end":2572,"first_token":400,"tokens":100},{"text":"d problem that affects customers, such as missing forecasts or a slow API. Anyone can declare an incident in the chat tool, which creates a dedicated channel and pages the on-call engineer. The on-call engineer must acknowledge the page within five minutes.\n\nEvery serious incident has an incident commander who coordinates the response and keeps a timeline. Customers are updated on the status page at least every thirty minutes. Within five working days, the team writes a blameless postmortem that lists what went","start":2476,"end":2992,"first_token":480,"tokens":100},{"text":". Within five working days, the team writes a blameless postmortem that lists what went wrong and the actions that will prevent it from happening again.\n\n## Database Backups\n\nOur forecasting data lives in a managed PostgreSQL database. Full backups are taken every night, and transaction logs are archived every five minutes, so the database can be restored to almost any moment in the last thirty days. Backups are encrypted and copied to a second region.\n\nOnce","start":2905,"end":3367,"first_token":560,"tokens":100},{"text":"the last thirty days. Backups are encrypted and copied to a second region.\n\nOnce a month, an automated job restores the latest backup into an isolated environment and checks that the data is complete. A backup that has never been restored cannot be trusted, so a failed restore test is treated as an incident.\n\n## Travel and Expenses\n\nBusiness travel must be approved by your manager before you book anything. Book flights and hotels through the travel portal so that the company knows where you are in","start":3287,"end":3789,"first_token":640,"tokens":100},{"text":"book anything. Book flights and hotels through the travel portal so that the company knows where you are in an emergency. Economy class is standard for flights shorter than six hours.\n\nSubmit expense claims within thirty days, with a photo of every receipt. Meals are reimbursed up to the daily limit for the city you are visiting. Claims are approved by your manager and paid with your next salary.\n\n## Health and Time Off\n\nFull-time employees receive twenty-five days of paid holiday each year,","start":3682,"end":4178,"first_token":720,"tokens":100},{"text":"# Health and Time Off\n\nFull-time employees receive twenty-five days of paid holiday each year, plus public holidays. Please take at least two weeks in a row once a year to rest properly. If you are sick, tell your manager in the morning and record the day in the HR system; you do not need to explain your illness.\n\nHelios Labs also offers a monthly wellbeing allowance that can be spent on sports, therapy, or classes. Talking about stress or burnout is","start":4084,"end":4538,"first_token":800,"tokens":100},{"text":"allowance that can be spent on sports, therapy, or classes. Talking about stress or burnout is encouraged, and managers are trained to help you adjust your workload.","start":4444,"end":4609,"first_token":880,"tokens":34}]},"recursive":{"strategy":"recursive","unit":"characters","separators":["\n\n","\n"," ",""],"params":{"chunk_size":500,"overlap":80},"chunks":[{"text":"# Helios Labs Engineering Onboarding Guide\n\nThis guide is a synthetic sample document. Helios Labs is a fictional company, and the text was written to demonstrate document chunking.\n\n## Welcome to Helios Labs","start":0,"end":208,"chars":208},{"text":"## Welcome to Helios Labs\n\nHelios Labs builds software that helps solar farms forecast how much energy they will produce. Our customers are grid operators and energy traders who depend on accurate predictions every fifteen minutes. The engineering team has about sixty people spread across three offices and many home offices.","start":183,"end":509,"chars":326},{"text":"We value clear writing, small changes, and honest feedback. Most decisions are made in short design documents that anyone can comment on. If something in this guide is wrong or out of date, please fix it yourself.\n\n## Setting Up Your Laptop","start":511,"end":751,"chars":240},{"text":"## Setting Up Your Laptop\n\nYour laptop arrives with the operating system and security tools already installed. On your first day, sign in with the temporary password from your welcome email and choose a new passphrase of at least fourteen characters. Then register your hardware security key, which you will need for every sign-in.","start":726,"end":1057,"chars":331},{"text":"Install the developer toolkit from the self-service portal. It includes Git, Docker, Python, and the command line tools for our cloud provider. Clone the main repository and run the setup script, which downloads dependencies and starts a local copy of the forecasting service.\n\n## Code Review","start":1059,"end":1351,"chars":292},{"text":"## Code Review\n\nEvery change to the main branch goes through a pull request. Keep pull requests small, ideally under four hundred lines, so that reviewers can understand them in one sitting. Describe what the change does and why, and link the related ticket.","start":1337,"end":1595,"chars":258},{"text":"At least one teammate must approve a pull request before it is merged. Reviewers should respond within one working day. Comments are about the code, never about the person who wrote it. Automated tests and linting must pass before the merge button becomes available.\n\n## Deploying to Production","start":1597,"end":1891,"chars":294},{"text":"## Deploying to Production\n\nDeployments are fully automated. When a pull request is merged, the pipeline builds a container image, runs the test suite, and deploys to the staging environment. After smoke tests pass in staging, the release rolls out to production in stages, starting with five percent of traffic.","start":1865,"end":2177,"chars":312},{"text":"If error rates or latency increase during the rollout, the pipeline stops and rolls back automatically. Engineers can also trigger a rollback with a single command. Never deploy on Friday afternoons unless you are fixing an active incident.\n\n## Responding to Incidents","start":2179,"end":2447,"chars":268},{"text":"## Responding to Incidents\n\nAn incident is any unplanned problem that affects customers, such as missing forecasts or a slow API. Anyone can declare an incident in the chat tool, which creates a dedicated channel and pages the on-call engineer. The on-call engineer must acknowledge the page within five minutes.","start":2421,"end":2733,"chars":312},{"text":"Every serious incident has an incident commander who coordinates the response and keeps a timeline. Customers are updated on the status page at least every thirty minutes. Within five working days, the team writes a blameless postmortem that lists what went wrong and the actions that will prevent it from happening again.\n\n## Database Backups","start":2735,"end":3078,"chars":343},{"text":"## Database Backups\n\nOur forecasting data lives in a managed PostgreSQL database. Full backups are taken every night, and transaction logs are archived every five minutes, so the database can be restored to almost any moment in the last thirty days. Backups are encrypted and copied to a second region.","start":3059,"end":3361,"chars":302},{"text":"Once a month, an automated job restores the latest backup into an isolated environment and checks that the data is complete. A backup that has never been restored cannot be trusted, so a failed restore test is treated as an incident.\n\n## Travel and Expenses","start":3363,"end":3620,"chars":257},{"text":"## Travel and Expenses\n\nBusiness travel must be approved by your manager before you book anything. Book flights and hotels through the travel portal so that the company knows where you are in an emergency. Economy class is standard for flights shorter than six hours.\n\nSubmit expense claims within thirty days, with a photo of every receipt. Meals are reimbursed up to the daily limit for the city you are visiting. Claims are approved by your manager and paid with your next salary.","start":3598,"end":4081,"chars":483},{"text":"## Health and Time Off\n\nFull-time employees receive twenty-five days of paid holiday each year, plus public holidays. Please take at least two weeks in a row once a year to rest properly. If you are sick, tell your manager in the morning and record the day in the HR system; you do not need to explain your illness.","start":4083,"end":4398,"chars":315},{"text":"Helios Labs also offers a monthly wellbeing allowance that can be spent on sports, therapy, or classes. Talking about stress or burnout is encouraged, and managers are trained to help you adjust your workload.","start":4400,"end":4609,"chars":209}]},"structure":{"strategy":"structure","unit":"characters","params":{"max_chars":600},"chunks":[{"text":"This guide is a synthetic sample document. Helios Labs is a fictional company, and the text was written to demonstrate document chunking.","start":44,"end":181,"chars":137,"heading":"Helios Labs Engineering Onboarding Guide","paragraphs":1},{"text":"Helios Labs builds software that helps solar farms forecast how much energy they will produce. Our customers are grid operators and energy traders who depend on accurate predictions every fifteen minutes. The engineering team has about sixty people spread across three offices and many home offices.\n\nWe value clear writing, small changes, and honest feedback. Most decisions are made in short design documents that anyone can comment on. If something in this guide is wrong or out of date, please fix it yourself.","start":210,"end":724,"chars":514,"heading":"Helios Labs Engineering Onboarding Guide > Welcome to Helios Labs","paragraphs":2},{"text":"Your laptop arrives with the operating system and security tools already installed. On your first day, sign in with the temporary password from your welcome email and choose a new passphrase of at least fourteen characters. Then register your hardware security key, which you will need for every sign-in.\n\nInstall the developer toolkit from the self-service portal. It includes Git, Docker, Python, and the command line tools for our cloud provider. Clone the main repository and run the setup script, which downloads dependencies and starts a local copy of the forecasting service.","start":753,"end":1335,"chars":582,"heading":"Helios Labs Engineering Onboarding Guide > Setting Up Your Laptop","paragraphs":2},{"text":"Every change to the main branch goes through a pull request. Keep pull requests small, ideally under four hundred lines, so that reviewers can understand them in one sitting. Describe what the change does and why, and link the related ticket.\n\nAt least one teammate must approve a pull request before it is merged. Reviewers should respond within one working day. Comments are about the code, never about the person who wrote it. Automated tests and linting must pass before the merge button becomes available.","start":1353,"end":1863,"chars":510,"heading":"Helios Labs Engineering Onboarding Guide > Code Review","paragraphs":2},{"text":"Deployments are fully automated. When a pull request is merged, the pipeline builds a container image, runs the test suite, and deploys to the staging environment. After smoke tests pass in staging, the release rolls out to production in stages, starting with five percent of traffic.\n\nIf error rates or latency increase during the rollout, the pipeline stops and rolls back automatically. Engineers can also trigger a rollback with a single command. Never deploy on Friday afternoons unless you are fixing an active incident.","start":1893,"end":2419,"chars":526,"heading":"Helios Labs Engineering Onboarding Guide > Deploying to Production","paragraphs":2},{"text":"An incident is any unplanned problem that affects customers, such as missing forecasts or a slow API. Anyone can declare an incident in the chat tool, which creates a dedicated channel and pages the on-call engineer. The on-call engineer must acknowledge the page within five minutes.","start":2449,"end":2733,"chars":284,"heading":"Helios Labs Engineering Onboarding Guide > Responding to Incidents","paragraphs":1},{"text":"Every serious incident has an incident commander who coordinates the response and keeps a timeline. Customers are updated on the status page at least every thirty minutes. Within five working days, the team writes a blameless postmortem that lists what went wrong and the actions that will prevent it from happening again.","start":2735,"end":3057,"chars":322,"heading":"Helios Labs Engineering Onboarding Guide > Responding to Incidents","paragraphs":1},{"text":"Our forecasting data lives in a managed PostgreSQL database. Full backups are taken every night, and transaction logs are archived every five minutes, so the database can be restored to almost any moment in the last thirty days. Backups are encrypted and copied to a second region.\n\nOnce a month, an automated job restores the latest backup into an isolated environment and checks that the data is complete. A backup that has never been restored cannot be trusted, so a failed restore test is treated as an incident.","start":3080,"end":3596,"chars":516,"heading":"Helios Labs Engineering Onboarding Guide > Database Backups","paragraphs":2},{"text":"Business travel must be approved by your manager before you book anything. Book flights and hotels through the travel portal so that the company knows where you are in an emergency. Economy class is standard for flights shorter than six hours.\n\nSubmit expense claims within thirty days, with a photo of every receipt. Meals are reimbursed up to the daily limit for the city you are visiting. Claims are approved by your manager and paid with your next salary.","start":3622,"end":4081,"chars":459,"heading":"Helios Labs Engineering Onboarding Guide > Travel and Expenses","paragraphs":2},{"text":"Full-time employees receive twenty-five days of paid holiday each year, plus public holidays. Please take at least two weeks in a row once a year to rest properly. If you are sick, tell your manager in the morning and record the day in the HR system; you do not need to explain your illness.","start":4107,"end":4398,"chars":291,"heading":"Helios Labs Engineering Onboarding Guide > Health and Time Off","paragraphs":1}]},"semantic":{"strategy":"semantic","model":"sentence-transformers/all-MiniLM-L6-v2","unit":"sentences","params":{"threshold":0.15840415954589843,"percentile":20},"sentences":[{"text":"This guide is a synthetic sample document.","start":44,"end":86},{"text":"Helios Labs is a fictional company, and the text was written to demonstrate document chunking.","start":87,"end":181},{"text":"Helios Labs builds software that helps solar farms forecast how much energy they will produce.","start":210,"end":304},{"text":"Our customers are grid operators and energy traders who depend on accurate predictions every fifteen minutes.","start":305,"end":414},{"text":"The engineering team has about sixty people spread across three offices and many home offices.","start":415,"end":509},{"text":"We value clear writing, small changes, and honest feedback.","start":511,"end":570},{"text":"Most decisions are made in short design documents that anyone can comment on.","start":571,"end":648},{"text":"If something in this guide is wrong or out of date, please fix it yourself.","start":649,"end":724},{"text":"Your laptop arrives with the operating system and security tools already installed.","start":753,"end":836},{"text":"On your first day, sign in with the temporary password from your welcome email and choose a new passphrase of at least fourteen characters.","start":837,"end":976},{"text":"Then register your hardware security key, which you will need for every sign-in.","start":977,"end":1057},{"text":"Install the developer toolkit from the self-service portal.","start":1059,"end":1118},{"text":"It includes Git, Docker, Python, and the command line tools for our cloud provider.","start":1119,"end":1202},{"text":"Clone the main repository and run the setup script, which downloads dependencies and starts a local copy of the forecasting service.","start":1203,"end":1335},{"text":"Every change to the main branch goes through a pull request.","start":1353,"end":1413},{"text":"Keep pull requests small, ideally under four hundred lines, so that reviewers can understand them in one sitting.","start":1414,"end":1527},{"text":"Describe what the change does and why, and link the related ticket.","start":1528,"end":1595},{"text":"At least one teammate must approve a pull request before it is merged.","start":1597,"end":1667},{"text":"Reviewers should respond within one working day.","start":1668,"end":1716},{"text":"Comments are about the code, never about the person who wrote it.","start":1717,"end":1782},{"text":"Automated tests and linting must pass before the merge button becomes available.","start":1783,"end":1863},{"text":"Deployments are fully automated.","start":1893,"end":1925},{"text":"When a pull request is merged, the pipeline builds a container image, runs the test suite, and deploys to the staging environment.","start":1926,"end":2056},{"text":"After smoke tests pass in staging, the release rolls out to production in stages, starting with five percent of traffic.","start":2057,"end":2177},{"text":"If error rates or latency increase during the rollout, the pipeline stops and rolls back automatically.","start":2179,"end":2282},{"text":"Engineers can also trigger a rollback with a single command.","start":2283,"end":2343},{"text":"Never deploy on Friday afternoons unless you are fixing an active incident.","start":2344,"end":2419},{"text":"An incident is any unplanned problem that affects customers, such as missing forecasts or a slow API.","start":2449,"end":2550},{"text":"Anyone can declare an incident in the chat tool, which creates a dedicated channel and pages the on-call engineer.","start":2551,"end":2665},{"text":"The on-call engineer must acknowledge the page within five minutes.","start":2666,"end":2733},{"text":"Every serious incident has an incident commander who coordinates the response and keeps a timeline.","start":2735,"end":2834},{"text":"Customers are updated on the status page at least every thirty minutes.","start":2835,"end":2906},{"text":"Within five working days, the team writes a blameless postmortem that lists what went wrong and the actions that will prevent it from happening again.","start":2907,"end":3057},{"text":"Our forecasting data lives in a managed PostgreSQL database.","start":3080,"end":3140},{"text":"Full backups are taken every night, and transaction logs are archived every five minutes, so the database can be restored to almost any moment in the last thirty days.","start":3141,"end":3308},{"text":"Backups are encrypted and copied to a second region.","start":3309,"end":3361},{"text":"Once a month, an automated job restores the latest backup into an isolated environment and checks that the data is complete.","start":3363,"end":3487},{"text":"A backup that has never been restored cannot be trusted, so a failed restore test is treated as an incident.","start":3488,"end":3596},{"text":"Business travel must be approved by your manager before you book anything.","start":3622,"end":3696},{"text":"Book flights and hotels through the travel portal so that the company knows where you are in an emergency.","start":3697,"end":3803},{"text":"Economy class is standard for flights shorter than six hours.","start":3804,"end":3865},{"text":"Submit expense claims within thirty days, with a photo of every receipt.","start":3867,"end":3939},{"text":"Meals are reimbursed up to the daily limit for the city you are visiting.","start":3940,"end":4013},{"text":"Claims are approved by your manager and paid with your next salary.","start":4014,"end":4081},{"text":"Full-time employees receive twenty-five days of paid holiday each year, plus public holidays.","start":4107,"end":4200},{"text":"Please take at least two weeks in a row once a year to rest properly.","start":4201,"end":4270},{"text":"If you are sick, tell your manager in the morning and record the day in the HR system; you do not need to explain your illness.","start":4271,"end":4398},{"text":"Helios Labs also offers a monthly wellbeing allowance that can be spent on sports, therapy, or classes.","start":4400,"end":4503},{"text":"Talking about stress or burnout is encouraged, and managers are trained to help you adjust your workload.","start":4504,"end":4609}],"similarities":[0.3608352541923523,0.4671986699104309,0.40453481674194336,0.2174844741821289,0.02774783968925476,0.4187159538269043,0.08380140364170074,0.10840272903442383,0.16864711046218872,0.4386770725250244,0.2775455713272095,0.2564665377140045,0.17028513550758362,0.10873302817344666,0.4491468667984009,0.0449211411178112,0.1808195263147354,0.19355878233909607,0.20438191294670105,0.053491804748773575,0.23503199219703674,0.3886224627494812,0.3728560209274292,0.4177744686603546,0.4893750548362732,0.260315865278244,0.33167582750320435,0.37694674730300903,0.557492733001709,0.2218477725982666,0.16223645210266113,0.23295089602470398,0.13712576031684875,0.3057534396648407,0.406919002532959,0.5288177728652954,0.40153729915618896,0.06521876901388168,0.5329755544662476,0.2358129322528839,0.07803327590227127,0.1583818793296814,0.3018546998500824,0.2346215546131134,0.18916691839694977,0.175575852394104,0.158437579870224,0.26385730504989624],"boundaries":[5,7,8,14,16,20,33,38,41,42],"chunks":[{"text":"This guide is a synthetic sample document. Helios Labs is a fictional company, and the text was written to demonstrate document chunking. Helios Labs builds software that helps solar farms forecast how much energy they will produce. Our customers are grid operators and energy traders who depend on accurate predictions every fifteen minutes. The engineering team has about sixty people spread across three offices and many home offices.","start":44,"end":509,"first_sentence":0,"sentences":5,"chars":437},{"text":"We value clear writing, small changes, and honest feedback. Most decisions are made in short design documents that anyone can comment on.","start":511,"end":648,"first_sentence":5,"sentences":2,"chars":137},{"text":"If something in this guide is wrong or out of date, please fix it yourself.","start":649,"end":724,"first_sentence":7,"sentences":1,"chars":75},{"text":"Your laptop arrives with the operating system and security tools already installed. On your first day, sign in with the temporary password from your welcome email and choose a new passphrase of at least fourteen characters. Then register your hardware security key, which you will need for every sign-in. Install the developer toolkit from the self-service portal. It includes Git, Docker, Python, and the command line tools for our cloud provider. Clone the main repository and run the setup script, which downloads dependencies and starts a local copy of the forecasting service.","start":753,"end":1335,"first_sentence":8,"sentences":6,"chars":581},{"text":"Every change to the main branch goes through a pull request. Keep pull requests small, ideally under four hundred lines, so that reviewers can understand them in one sitting.","start":1353,"end":1527,"first_sentence":14,"sentences":2,"chars":174},{"text":"Describe what the change does and why, and link the related ticket. At least one teammate must approve a pull request before it is merged. Reviewers should respond within one working day. Comments are about the code, never about the person who wrote it.","start":1528,"end":1782,"first_sentence":16,"sentences":4,"chars":253},{"text":"Automated tests and linting must pass before the merge button becomes available. Deployments are fully automated. When a pull request is merged, the pipeline builds a container image, runs the test suite, and deploys to the staging environment. After smoke tests pass in staging, the release rolls out to production in stages, starting with five percent of traffic. If error rates or latency increase during the rollout, the pipeline stops and rolls back automatically. Engineers can also trigger a rollback with a single command. Never deploy on Friday afternoons unless you are fixing an active incident. An incident is any unplanned problem that affects customers, such as missing forecasts or a slow API. Anyone can declare an incident in the chat tool, which creates a dedicated channel and pages the on-call engineer. The on-call engineer must acknowledge the page within five minutes. Every serious incident has an incident commander who coordinates the response and keeps a timeline. Customers are updated on the status page at least every thirty minutes. Within five working days, the team writes a blameless postmortem that lists what went wrong and the actions that will prevent it from happening again.","start":1783,"end":3057,"first_sentence":20,"sentences":13,"chars":1214},{"text":"Our forecasting data lives in a managed PostgreSQL database. Full backups are taken every night, and transaction logs are archived every five minutes, so the database can be restored to almost any moment in the last thirty days. Backups are encrypted and copied to a second region. Once a month, an automated job restores the latest backup into an isolated environment and checks that the data is complete. A backup that has never been restored cannot be trusted, so a failed restore test is treated as an incident.","start":3080,"end":3596,"first_sentence":33,"sentences":5,"chars":515},{"text":"Business travel must be approved by your manager before you book anything. Book flights and hotels through the travel portal so that the company knows where you are in an emergency. Economy class is standard for flights shorter than six hours.","start":3622,"end":3865,"first_sentence":38,"sentences":3,"chars":243},{"text":"Submit expense claims within thirty days, with a photo of every receipt.","start":3867,"end":3939,"first_sentence":41,"sentences":1,"chars":72},{"text":"Meals are reimbursed up to the daily limit for the city you are visiting. Claims are approved by your manager and paid with your next salary. Full-time employees receive twenty-five days of paid holiday each year, plus public holidays. Please take at least two weeks in a row once a year to rest properly. If you are sick, tell your manager in the morning and record the day in the HR system; you do not need to explain your illness. Helios Labs also offers a monthly wellbeing allowance that can be spent on sports, therapy, or classes. Talking about stress or burnout is encouraged, and managers are trained to help you adjust your workload.","start":3940,"end":4609,"first_sentence":42,"sentences":7,"chars":643}]},"sources":{"fixed_size.py":"\"\"\"Exercise 1 - Fixed-size token chunking (sliding window).\n\nThe text is tokenized with the all-MiniLM-L6-v2 tokenizer. A window of\n`chunk_size` tokens slides over the token list, moving forward by\n`chunk_size - overlap` tokens each step.\n\n    python fixed_size.py --chunk-size 100 --overlap 20\n\"\"\"\nimport argparse\nimport json\nfrom pathlib import Path\n\nfrom transformers import AutoTokenizer\n\nMODEL = \"sentence-transformers/all-MiniLM-L6-v2\"\nDOC = Path(__file__).parent / \"data\" / \"sample_document.txt\"\n\n\ndef tokenize(text):\n    \"\"\"Return the tokens plus the character span (start, end) of each token.\"\"\"\n    tokenizer = AutoTokenizer.from_pretrained(MODEL)\n    enc = tokenizer(text, add_special_tokens=False, return_offsets_mapping=True)\n    return tokenizer.convert_ids_to_tokens(enc[\"input_ids\"]), enc[\"offset_mapping\"]\n\n\ndef fixed_size_chunks(text, offsets, chunk_size=100, overlap=20):\n    if chunk_size < 1 or not 0 <= overlap < chunk_size:\n        raise ValueError(\"Need chunk_size >= 1 and 0 <= overlap < chunk_size.\")\n    step = chunk_size - overlap\n    chunks = []\n    for first in range(0, len(offsets), step):\n        last = min(first + chunk_size, len(offsets)) - 1\n        start, end = offsets[first][0], offsets[last][1]\n        chunks.append({\"text\": text[start:end], \"start\": start, \"end\": end,\n                       \"first_token\": first, \"tokens\": last - first + 1})\n        if last == len(offsets) - 1:\n            break\n    return chunks\n\n\ndef main():\n    p = argparse.ArgumentParser()\n    p.add_argument(\"--chunk-size\", type=int, default=100)\n    p.add_argument(\"--overlap\", type=int, default=20)\n    args = p.parse_args()\n\n    text = DOC.read_text(encoding=\"utf-8\")\n    tokens, offsets = tokenize(text)\n    chunks = fixed_size_chunks(text, offsets, args.chunk_size, args.overlap)\n\n    print(f\"Document: {len(text)} characters -> {len(tokens)} tokens\")\n    print(f\"First 12 tokens: {tokens[:12]}\")\n    print(f\"Window {args.chunk_size} tokens, overlap {args.overlap} -> {len(chunks)} chunks\\n\")\n    for i, c in enumerate(chunks):\n        preview = \" \".join(c[\"text\"].split())\n        print(f\"[{i:02d}] tokens {c['first_token']:4d}-{c['first_token'] + c['tokens'] - 1:4d} \"\n              f\"({c['tokens']:3d}) | {preview[:60]}...{preview[-25:]}\")\n\n    out = Path(__file__).parent / \"output\" / \"fixed_size.json\"\n    out.parent.mkdir(exist_ok=True)\n    out.write_text(json.dumps({\n        \"strategy\": \"fixed_size\", \"unit\": \"tokens\", \"model\": MODEL,\n        \"params\": {\"chunk_size\": args.chunk_size, \"overlap\": args.overlap},\n        \"token_count\": len(tokens), \"tokens\": tokens,\n        \"offsets\": [list(o) for o in offsets], \"chunks\": chunks,\n    }, indent=1), encoding=\"utf-8\")\n    print(f\"\\nSaved {out}\")\n\n\nif __name__ == \"__main__\":\n    main()\n","recursive_chunking.py":"\"\"\"Exercise 2 - Recursive chunking with LangChain RecursiveCharacterTextSplitter.\n\nThe splitter tries the separators in order: paragraph break, line break,\nspace, and finally single characters. It only falls back to a finer\nseparator when a piece is still longer than chunk_size. Small pieces are\nmerged back together up to chunk_size, keeping up to `overlap` characters\nfrom the end of the previous chunk.\n\n    python recursive_chunking.py --chunk-size 500 --overlap 80\n\"\"\"\nimport argparse\nimport json\nfrom pathlib import Path\n\nfrom langchain_text_splitters import RecursiveCharacterTextSplitter\n\nDOC = Path(__file__).parent / \"data\" / \"sample_document.txt\"\nSEPARATORS = [\"\\n\\n\", \"\\n\", \" \", \"\"]\n\n\ndef recursive_chunks(text, chunk_size=500, overlap=80):\n    splitter = RecursiveCharacterTextSplitter(\n        chunk_size=chunk_size, chunk_overlap=overlap, separators=SEPARATORS)\n    chunks, cursor = [], 0\n    for piece in splitter.split_text(text):\n        start = text.find(piece, cursor)      # locate the chunk in the original text\n        cursor = start + 1\n        chunks.append({\"text\": piece, \"start\": start, \"end\": start + len(piece),\n                       \"chars\": len(piece)})\n    return chunks\n\n\ndef main():\n    p = argparse.ArgumentParser()\n    p.add_argument(\"--chunk-size\", type=int, default=500)\n    p.add_argument(\"--overlap\", type=int, default=80)\n    args = p.parse_args()\n\n    text = DOC.read_text(encoding=\"utf-8\")\n    chunks = recursive_chunks(text, args.chunk_size, args.overlap)\n\n    print(f\"Document: {len(text)} characters\")\n    print(f\"chunk_size {args.chunk_size} chars, overlap {args.overlap} -> {len(chunks)} chunks\\n\")\n    for i, c in enumerate(chunks):\n        shared = 0\n        if i and c[\"start\"] < chunks[i - 1][\"end\"]:\n            shared = chunks[i - 1][\"end\"] - c[\"start\"]\n        preview = \" \".join(c[\"text\"].split())\n        print(f\"[{i:02d}] chars {c['start']:5d}-{c['end']:5d} ({c['chars']:3d}, \"\n              f\"overlap {shared:2d}) | {preview[:55]}...\")\n\n    out = Path(__file__).parent / \"output\" / \"recursive.json\"\n    out.parent.mkdir(exist_ok=True)\n    out.write_text(json.dumps({\n        \"strategy\": \"recursive\", \"unit\": \"characters\", \"separators\": SEPARATORS,\n        \"params\": {\"chunk_size\": args.chunk_size, \"overlap\": args.overlap},\n        \"chunks\": chunks,\n    }, indent=1), encoding=\"utf-8\")\n    print(f\"\\nSaved {out}\")\n\n\nif __name__ == \"__main__\":\n    main()\n","structure_chunking.py":"\"\"\"Exercise 3 - Structure-based chunking using headings and paragraphs.\n\n1. Split the document into sections at Markdown headings (# and ##).\n2. Split each section into paragraphs (blank lines).\n3. Merge neighbouring paragraphs of the SAME section while they fit in\n   max_chars. A chunk never crosses a heading, and each chunk keeps its\n   heading path as metadata. (Structure chunking does not use overlap.)\n\n    python structure_chunking.py --max-chars 600\n\"\"\"\nimport argparse\nimport json\nimport re\nfrom pathlib import Path\n\nDOC = Path(__file__).parent / \"data\" / \"sample_document.txt\"\nHEADING = re.compile(r\"^(#{1,6}) (.+)$\", re.MULTILINE)\n\n\ndef paragraphs_with_offsets(text, start, end):\n    \"\"\"Yield (start, end) of each non-empty paragraph in text[start:end].\"\"\"\n    for m in re.finditer(r\"\\S(?:.*?\\S)?(?=\\n\\s*\\n|\\Z)\", text[start:end], re.DOTALL):\n        yield start + m.start(), start + m.end()\n\n\ndef structure_chunks(text, max_chars=600):\n    headings = list(HEADING.finditer(text))\n    chunks, path = [], {}\n    for i, h in enumerate(headings):\n        level, title = len(h.group(1)), h.group(2).strip()\n        path = {k: v for k, v in path.items() if k < level}\n        path[level] = title\n        heading_path = \" > \".join(path[k] for k in sorted(path))\n        body_end = headings[i + 1].start() if i + 1 < len(headings) else len(text)\n\n        group = []  # paragraphs waiting to be merged: list of (start, end)\n        for p_start, p_end in paragraphs_with_offsets(text, h.end(), body_end):\n            if group and p_end - group[0][0] > max_chars:\n                chunks.append(_make(text, group, heading_path))\n                group = []\n            group.append((p_start, p_end))\n        if group:\n            chunks.append(_make(text, group, heading_path))\n    return chunks\n\n\ndef _make(text, group, heading_path):\n    start, end = group[0][0], group[-1][1]\n    return {\"text\": text[start:end], \"start\": start, \"end\": end, \"chars\": end - start,\n            \"heading\": heading_path, \"paragraphs\": len(group)}\n\n\ndef main():\n    p = argparse.ArgumentParser()\n    p.add_argument(\"--max-chars\", type=int, default=600)\n    args = p.parse_args()\n\n    text = DOC.read_text(encoding=\"utf-8\")\n    chunks = structure_chunks(text, args.max_chars)\n\n    print(f\"Document: {len(text)} characters, {len(HEADING.findall(text))} headings\")\n    print(f\"max_chars {args.max_chars} -> {len(chunks)} chunks\\n\")\n    for i, c in enumerate(chunks):\n        print(f\"[{i:02d}] {c['chars']:4d} chars, {c['paragraphs']} para | {c['heading']}\")\n\n    out = Path(__file__).parent / \"output\" / \"structure.json\"\n    out.parent.mkdir(exist_ok=True)\n    out.write_text(json.dumps({\n        \"strategy\": \"structure\", \"unit\": \"characters\",\n        \"params\": {\"max_chars\": args.max_chars}, \"chunks\": chunks,\n    }, indent=1), encoding=\"utf-8\")\n    print(f\"\\nSaved {out}\")\n\n\nif __name__ == \"__main__\":\n    main()\n","semantic_chunking.py":"\"\"\"Exercise 4 - Semantic chunking with sentence embeddings.\n\n1. Split the body text into sentences (headings are skipped).\n2. Embed every sentence with all-MiniLM-L6-v2 (384-d, unit length).\n3. Compute the cosine similarity between each sentence and the next one.\n4. Where similarity drops below a threshold, the topic has probably\n   changed: start a new chunk there.\n\nThe threshold defaults to the 20th percentile of all neighbour similarities,\nso roughly the 20% sharpest drops become boundaries.\n\n    python semantic_chunking.py                 # percentile threshold\n    python semantic_chunking.py --threshold 0.2 # fixed threshold\n\"\"\"\nimport argparse\nimport json\nimport os\nimport re\nfrom pathlib import Path\n\nos.environ.setdefault(\"HF_HUB_DISABLE_SYMLINKS_WARNING\", \"1\")\n\nimport numpy as np\nfrom sentence_transformers import SentenceTransformer\n\nMODEL = \"sentence-transformers/all-MiniLM-L6-v2\"\nDOC = Path(__file__).parent / \"data\" / \"sample_document.txt\"\n\n\ndef split_sentences(text):\n    \"\"\"Sentences with character offsets. Heading lines (# ...) are skipped.\"\"\"\n    sentences = []\n    for line in re.finditer(r\"[^\\n]+\", text):\n        if line.group().lstrip().startswith(\"#\"):\n            continue\n        for s in re.finditer(r\"[^.!?]+[.!?]+(?=\\s|$)|[^.!?]+$\", line.group()):\n            if s.group().strip():\n                lead = len(s.group()) - len(s.group().lstrip())\n                start = line.start() + s.start() + lead\n                sentences.append({\"text\": s.group().strip(), \"start\": start,\n                                  \"end\": start + len(s.group().strip())})\n    return sentences\n\n\ndef neighbour_similarities(model, sentences):\n    vecs = model.encode([s[\"text\"] for s in sentences], normalize_embeddings=True)\n    # Vectors have length 1, so the dot product IS the cosine similarity.\n    return [float(np.dot(vecs[i], vecs[i + 1])) for i in range(len(vecs) - 1)]\n\n\ndef semantic_chunks(text, sentences, sims, threshold):\n    boundaries = [i + 1 for i, s in enumerate(sims) if s < threshold]  # new chunk starts here\n    chunks, begin = [], 0\n    for b in boundaries + [len(sentences)]:\n        group = sentences[begin:b]\n        start, end = group[0][\"start\"], group[-1][\"end\"]\n        chunks.append({\"text\": \" \".join(s[\"text\"] for s in group), \"start\": start,\n                       \"end\": end, \"first_sentence\": begin, \"sentences\": len(group),\n                       \"chars\": len(\" \".join(s[\"text\"] for s in group))})\n        begin = b\n    return chunks, boundaries\n\n\ndef main():\n    p = argparse.ArgumentParser()\n    p.add_argument(\"--threshold\", type=float, default=None)\n    p.add_argument(\"--percentile\", type=float, default=20)\n    args = p.parse_args()\n\n    text = DOC.read_text(encoding=\"utf-8\")\n    sentences = split_sentences(text)\n    sims = neighbour_similarities(SentenceTransformer(MODEL), sentences)\n    threshold = (args.threshold if args.threshold is not None\n                 else float(np.percentile(sims, args.percentile)))\n    chunks, boundaries = semantic_chunks(text, sentences, sims, threshold)\n\n    print(f\"{len(sentences)} sentences, {len(sims)} neighbour similarities\")\n    print(f\"similarity min {min(sims):.3f} / mean {np.mean(sims):.3f} / max {max(sims):.3f}\")\n    print(f\"threshold {threshold:.3f} -> {len(boundaries)} boundaries -> {len(chunks)} chunks\\n\")\n    for i, s in enumerate(sims):\n        cut = \"  <-- boundary\" if s < threshold else \"\"\n        print(f\"  s{i:02d}->s{i + 1:02d}  {s:6.3f}{cut}\")\n    print()\n    for i, c in enumerate(chunks):\n        print(f\"[{i:02d}] {c['sentences']} sentences | {c['text'][:70]}...\")\n\n    out = Path(__file__).parent / \"output\" / \"semantic.json\"\n    out.parent.mkdir(exist_ok=True)\n    out.write_text(json.dumps({\n        \"strategy\": \"semantic\", \"model\": MODEL, \"unit\": \"sentences\",\n        \"params\": {\"threshold\": threshold, \"percentile\": args.percentile\n                   if args.threshold is None else None},\n        \"sentences\": sentences, \"similarities\": sims, \"boundaries\": boundaries,\n        \"chunks\": chunks,\n    }, indent=1), encoding=\"utf-8\")\n    print(f\"\\nSaved {out}\")\n\n\nif __name__ == \"__main__\":\n    main()\n"}}</script>
+
+<script>
+"use strict";
+const DATA = JSON.parse(document.getElementById("chunk-data").textContent);
+const DOC = DATA.document;
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const COLORS = ["#c7d2fe","#bbf7d0","#fecaca","#bae6fd","#fde68a","#ddd6fe","#fbcfe8","#a7f3d0","#fed7aa","#e9d5ff","#cffafe","#d9f99d"];
+const BORDER = ["#4f46e5","#16a34a","#dc2626","#0284c7","#ca8a04","#7c3aed","#db2777","#059669","#ea580c","#9333ea","#0891b2","#65a30d"];
+const color = i => COLORS[i % COLORS.length], border = i => BORDER[i % BORDER.length];
+
+/* ---------------------------------------------------------------
+   Browser re-implementations of the four strategies.
+   Fixed-size: exact algorithm over the REAL tokenizer offsets exported by Python.
+   Recursive:  JavaScript port of LangChain's RecursiveCharacterTextSplitter.
+   Structure:  JavaScript port of structure_chunking.py.
+   Semantic:   REAL similarity scores from Python, re-thresholded in the browser.
+---------------------------------------------------------------- */
+function fixedChunks(size, overlap){
+  const off = DATA.fixed.offsets, out = [], step = size - overlap;
+  for (let first = 0; first < off.length; first += step){
+    const last = Math.min(first + size, off.length) - 1;
+    out.push({start: off[first][0], end: off[last][1], size: last - first + 1});
+    if (last === off.length - 1) break;
+  }
+  return out;
+}
+
+function lcSplitWithRegex(text, sep){                 // keep_separator=True ("start")
+  if (sep === "") return [...text];
+  const parts = text.split(new RegExp("(" + sep.replace(/[.*+?^${}()|[\]\\]/g,"\\$&") + ")"));
+  const out = [parts[0]];
+  for (let i = 1; i < parts.length; i += 2) out.push(parts[i] + (parts[i+1] ?? ""));
+  return out.filter(s => s !== "");
+}
+function lcMerge(splits, size, overlap){              // _merge_splits with separator ""
+  const docs = []; let cur = [], total = 0;
+  for (const d of splits){
+    if (total + d.length > size && cur.length){
+      const doc = cur.join("").trim(); if (doc) docs.push(doc);
+      while (total > overlap || (total + d.length > size && total > 0)){ total -= cur[0].length; cur = cur.slice(1); }
+    }
+    cur.push(d); total += d.length;
+  }
+  const doc = cur.join("").trim(); if (doc) docs.push(doc);
+  return docs;
+}
+function lcSplit(text, seps, size, overlap){
+  let sep = seps[seps.length-1], rest = [];
+  for (let i = 0; i < seps.length; i++){
+    if (seps[i] === ""){ sep = ""; break; }
+    if (text.includes(seps[i])){ sep = seps[i]; rest = seps.slice(i+1); break; }
+  }
+  const out = []; let good = [];
+  for (const s of lcSplitWithRegex(text, sep)){
+    if (s.length < size) good.push(s);
+    else {
+      if (good.length){ out.push(...lcMerge(good, size, overlap)); good = []; }
+      if (!rest.length) out.push(s); else out.push(...lcSplit(s, rest, size, overlap));
+    }
+  }
+  if (good.length) out.push(...lcMerge(good, size, overlap));
+  return out;
+}
+function recursiveChunks(size, overlap){
+  let cursor = 0;
+  return lcSplit(DOC, ["\n\n","\n"," ",""], size, overlap).map(t => {
+    const start = DOC.indexOf(t, cursor); cursor = start + 1;
+    return {start, end: start + t.length, size: t.length};
+  });
+}
+
+function structureChunks(maxChars){
+  const heads = [...DOC.matchAll(/^(#{1,6}) (.+)$/gm)], out = []; let path = {};
+  heads.forEach((h, i) => {
+    const level = h[1].length; path = Object.fromEntries(Object.entries(path).filter(([k]) => +k < level)); path[level] = h[2].trim();
+    const heading = Object.keys(path).sort().map(k => path[k]).join(" › ");
+    const bodyStart = h.index + h[0].length, bodyEnd = i + 1 < heads.length ? heads[i+1].index : DOC.length;
+    const body = DOC.slice(bodyStart, bodyEnd);
+    let group = [];
+    const flush = () => { const s = group[0][0], e = group[group.length-1][1]; out.push({start:s, end:e, size:e-s, heading}); group = []; };
+    for (const m of body.matchAll(/\S(?:[\s\S]*?\S)?(?=\n\s*\n|(?![\s\S]))/g)){
+      const ps = bodyStart + m.index, pe = ps + m[0].length;
+      if (group.length && pe - group[0][0] > maxChars) flush();
+      group.push([ps, pe]);
+    }
+    if (group.length) flush();
+  });
+  return out;
+}
+
+function semanticChunks(threshold){
+  const S = DATA.semantic.sentences, sims = DATA.semantic.similarities;
+  const bounds = sims.map((s, i) => s < threshold ? i + 1 : -1).filter(b => b > 0);
+  const out = []; let begin = 0;
+  for (const b of [...bounds, S.length]){
+    out.push({start: S[begin].start, end: S[b-1].end, size: b - begin, firstSentence: begin}); begin = b;
+  }
+  return {chunks: out, bounds};
+}
+
+/* --------------------------- strategy config --------------------------- */
+const STRATS = {
+  fixed: {name:"Fixed-size tokens", unit:"tokens", size:[10,300,100], overlap:[0,150,20],
+    simNote:"The same sliding-window algorithm as fixed_size.py, run over the real token offsets from the all-MiniLM-L6-v2 tokenizer. It's an exact port, so results match Python for any setting.",
+    small:{size:20, overlap:4}, large:{size:300, overlap:30}, heavy:{size:100, overlap:75}},
+  recursive: {name:"Recursive (LangChain)", unit:"chars", size:[50,2000,500], overlap:[0,500,80],
+    simNote:"A JavaScript port of LangChain's RecursiveCharacterTextSplitter (separators \\n\\n, \\n, space, ''). Switch to 'Actual Python result' to see the real LangChain output at the default settings.",
+    small:{size:80, overlap:10}, large:{size:2000, overlap:100}, heavy:{size:150, overlap:120}},
+  structure: {name:"Structure-based", unit:"chars", size:[100,2000,600], overlap:null,
+    simNote:"A JavaScript port of structure_chunking.py. It cuts at headings, then merges paragraphs up to the maximum size. This strategy doesn't use overlap.",
+    small:{size:100}, large:{size:2000}, heavy:null},
+  semantic: {name:"Semantic (embeddings)", unit:"sentences", size:null, overlap:null,
+    simNote:"Uses the actual sentence-to-sentence cosine similarities computed in Python with all-MiniLM-L6-v2. Only the threshold is applied in the browser, so moving the slider gives exactly what semantic_chunking.py would produce with that threshold.",
+    small:{threshold:0.45}, large:{threshold:0.03}, heavy:null}
+};
+const PY_KEY = {fixed:"fixed", recursive:"recursive", structure:"structure", semantic:"semantic"};
+
+const state = {strategy:"fixed", mode:"sim", chunks:[], bounds:[], shown:0, timer:null};
+
+/* ------------------------------ compute ------------------------------ */
+function compute(){
+  const st = STRATS[state.strategy], py = DATA[PY_KEY[state.strategy]];
+  state.bounds = [];
+  if (state.mode === "py"){
+    state.chunks = py.chunks.map(c => ({start:c.start, end:c.end,
+      size: c.tokens ?? c.sentences ?? c.chars, heading:c.heading, firstSentence:c.first_sentence}));
+    if (state.strategy === "semantic") state.bounds = py.boundaries;
+    return;
+  }
+  const size = +$("size").value, overlap = +$("overlap").value;
+  if (state.strategy === "fixed") state.chunks = fixedChunks(size, Math.min(overlap, size-1));
+  if (state.strategy === "recursive") state.chunks = recursiveChunks(size, Math.min(overlap, size-1));
+  if (state.strategy === "structure") state.chunks = structureChunks(size);
+  if (state.strategy === "semantic"){ const r = semanticChunks(+$("threshold").value); state.chunks = r.chunks; state.bounds = r.bounds; }
+}
+
+/* ------------------------------ render ------------------------------ */
+function renderControls(){
+  const st = STRATS[state.strategy], py = DATA[PY_KEY[state.strategy]].params, locked = state.mode === "py";
+  $("tabs").querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.s === state.strategy));
+  $("mode").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.mode === state.mode));
+  $("ctlSize").style.display = st.size ? "" : "none";
+  $("ctlOverlap").style.display = st.overlap ? "" : (st.size ? "" : "none");
+  $("ctlThreshold").style.display = state.strategy === "semantic" ? "" : "none";
+  $("sizeLabel").textContent = state.strategy === "structure" ? "Max chunk size" : "Chunk size";
+  if (locked){
+    if (st.size) $("size").value = py.chunk_size ?? py.max_chars;
+    if (st.overlap) $("overlap").value = py.overlap;
+    if (state.strategy === "semantic") $("threshold").value = py.threshold;
+  }
+  ["size","overlap","threshold"].forEach(id => $(id).disabled = locked);
+  if (!st.overlap){ $("overlap").disabled = true; }
+  $("sizeVal").textContent = st.size ? `${$("size").value} ${st.unit}` : "";
+  $("overlapVal").textContent = st.overlap ? `${$("overlap").value} ${st.unit}` : "not used";
+  $("thresholdVal").textContent = (+$("threshold").value).toFixed(3);
+  $("speedVal").textContent = $("speed").value;
+  const note = $("sourceNote");
+  if (locked){
+    const p = Object.entries(py).filter(([,v]) => v !== null).map(([k,v]) => `${k}=${typeof v === "number" && !Number.isInteger(v) ? v.toFixed(3) : v}`).join(", ");
+    note.className = "source-note py";
+    note.innerHTML = `<span class="badge py">Actual Python result</span> Precomputed by running the Python script with ${p}. Sliders are locked to those settings.`;
+  } else {
+    note.className = "source-note sim";
+    note.innerHTML = `<span class="badge sim">${state.strategy === "fixed" || state.strategy === "semantic" ? "Browser computation on real Python data" : "Browser simulation"}</span> ${st.simNote}`;
+  }
+}
+
+function overlapWithPrev(i){
+  const c = state.chunks[i], p = state.chunks[i-1];
+  return p && c.start < p.end ? Math.min(p.end, c.end) - c.start : 0;
+}
+
+function renderStats(){
+  const st = STRATS[state.strategy], cs = state.chunks, sizes = cs.map(c => c.size);
+  const covered = cs.reduce((a, c) => a + (c.end - c.start), 0);
+  const unique = (() => { let u = 0, reach = 0; for (const c of [...cs].sort((a,b)=>a.start-b.start)){ const s = Math.max(c.start, reach); if (c.end > s) u += c.end - s; reach = Math.max(reach, c.end); } return u; })();
+  const dup = unique ? covered / unique : 1;
+  const avg = sizes.reduce((a,b)=>a+b,0) / sizes.length;
+  const items = [["Chunks", cs.length], [`Avg size (${st.unit})`, avg.toFixed(1)], [`Min / max (${st.unit})`, `${Math.min(...sizes)} / ${Math.max(...sizes)}`],
+                 ["Duplication factor", dup.toFixed(2) + "×"]];
+  if (state.strategy === "semantic"){
+    const sec = sectionChanges(), hit = state.bounds.filter(b => sec.includes(b)).length;
+    items.push(["Boundaries", state.bounds.length], ["Match a heading", `${hit} of ${sec.length}`]);
+  } else {
+    const chars = cs.map(c => c.end - c.start);
+    items.push(["Avg chars", (chars.reduce((a,b)=>a+b,0)/chars.length).toFixed(0)]);
+  }
+  $("stats").innerHTML = items.map(([k,v]) => `<div class="stat"><div class="v">${v}</div><div class="k">${k}</div></div>`).join("");
+
+  const w = [];
+  if (state.strategy === "fixed"){
+    if (Math.max(...sizes) > 256) w.push(`Chunks exceed all-MiniLM-L6-v2's 256-token limit. Everything after token 256 is silently ignored when embedding.`);
+    if (avg < 40) w.push(`Very small chunks (${avg.toFixed(0)} tokens): fragments without context, and ${cs.length} vectors to store.`);
+  }
+  if (state.strategy === "recursive" || state.strategy === "structure"){
+    if (avg < 150) w.push(`Very small chunks (${avg.toFixed(0)} chars): many hold only part of a sentence or a lone heading.`);
+    if (avg > 1100) w.push(`Large chunks (${avg.toFixed(0)} chars, roughly ${Math.round(avg/4.5)} tokens) mix several topics and can pass the 256-token model limit.`);
+  }
+  if (state.strategy === "semantic"){
+    if (avg < 1.6) w.push(`Threshold too high: almost every sentence is its own chunk, so context is lost.`);
+    if (cs.length <= 3) w.push(`Threshold too low: very few boundaries, so chunks span many unrelated topics.`);
+  }
+  if (dup >= 1.45) w.push(`Heavy overlap: on average every character is stored ${dup.toFixed(2)} times. That means higher embedding and storage cost, and near-duplicate search results.`);
+  else if (state.strategy === "recursive" && state.mode === "sim" && +$("overlap").value >= 0.5 * +$("size").value)
+    w.push(`Overlap is set to ${$("overlap").value} of ${$("size").value} chars, yet text is stored only ${dup.toFixed(2)}× on average. LangChain applies overlap only when it merges small pieces; whole paragraphs that fit on their own are never repeated.`);
+  if (state.strategy === "fixed" && cs.slice(1).some(c => /^[a-z]/.test(DOC.slice(c.start, c.start+1)) && /[a-z]/i.test(DOC[c.start-1] || "")))
+    w.push(`Some chunks start in the middle of a word: the window cuts at token boundaries, not natural text boundaries.`);
+  $("warnings").innerHTML = w.length ? w.map(x => `<div class="warn">⚠ ${x}</div>`).join("") : `<div class="ok">✓ No obvious problems for this configuration.</div>`;
+}
+
+function sectionChanges(){
+  const S = DATA.semantic.sentences, H = [...DOC.matchAll(/^#{1,6} /gm)].map(m => m.index), out = [];
+  for (let i = 1; i < S.length; i++) if (H.some(h => S[i-1].end < h && h < S[i].start)) out.push(i);
+  return out;
+}
+
+function renderDoc(){
+  const shown = state.chunks.slice(0, state.shown);
+  const pts = new Set([0, DOC.length]);
+  state.chunks.forEach(c => { pts.add(c.start); pts.add(c.end); });
+  const cutAt = new Set();
+  if (state.strategy === "semantic") state.chunks.slice(1, state.shown).forEach(c => { cutAt.add(c.start); });
+  const sorted = [...pts].sort((a,b) => a-b); let html = "";
+  for (let k = 0; k < sorted.length - 1; k++){
+    const a = sorted[k], b = sorted[k+1]; if (a === b) continue;
+    const cov = [];
+    shown.forEach((c, i) => { if (c.start <= a && c.end >= b) cov.push(i); });
+    if (cutAt.has(a)) html += `<span class="cut" title="semantic boundary">✂</span>`;
+    const txt = esc(DOC.slice(a, b));
+    if (!cov.length){ html += `<span class="seg pending">${txt}</span>`; continue; }
+    const style = cov.length > 1
+      ? `background:repeating-linear-gradient(45deg,#fde68a,#fde68a 4px,#fcd34d 4px,#fcd34d 8px);box-shadow:inset 0 -2px 0 ${border(cov[1])}`
+      : `background:${color(cov[0])}`;
+    html += `<span class="seg${cov.length > 1 ? " overlap" : ""}" data-c="${cov.join(" ")}" style="${style}">${txt}</span>`;
+  }
+  $("doc").innerHTML = html;
+}
+
+function cardHTML(i){
+  const c = state.chunks[i], st = STRATS[state.strategy], ov = overlapWithPrev(i), text = DOC.slice(c.start, c.end);
+  let extra = "";
+  if (state.strategy === "semantic" && i > 0){
+    const s = DATA.semantic.similarities[c.firstSentence - 1];
+    extra = ` · boundary sim ${s.toFixed(3)}`;
+  }
+  if (c.heading) extra = ` · ${esc(c.heading.split(/ [›>] /).pop())}`;
+  const body = ov ? `<mark title="shared with previous chunk">${esc(text.slice(0, ov))}</mark>${esc(text.slice(ov))}` : esc(text);
+  return `<div class="card" data-i="${i}" style="border-left-color:${border(i)};background:linear-gradient(90deg,${color(i)}33,#fff 40%)">
+    <div class="meta"><b style="color:${border(i)}">Chunk ${i+1}</b><span>${c.size} ${st.unit}${ov ? ` · overlap ${ov} chars` : ""}${extra}</span></div>
+    <div class="txt">${body}</div></div>`;
+}
+
+function renderCards(){
+  const box = $("cards"), have = box.children.length;
+  if (state.shown < have) box.innerHTML = "";
+  for (let i = box.children.length; i < state.shown; i++) box.insertAdjacentHTML("beforeend", cardHTML(i));
+  box.scrollTo({top: box.scrollHeight, behavior: "smooth"});  // scroll the list only, not the page
+  $("chunkCount").textContent = `(${state.shown} of ${state.chunks.length} shown)`;
+  $("progress").textContent = `${state.shown} / ${state.chunks.length}`;
+}
+
+function renderTimeline(){
+  const svg = $("timeline"), chart = $("simchart"), sem = state.strategy === "semantic";
+  chart.style.display = sem ? "block" : "none";
+  $("vizTitle").textContent = sem ? "Sentence-to-sentence similarity (actual Python values)" : "Document map: where each chunk sits";
+  $("vizHelp").textContent = sem
+    ? "Each point is the cosine similarity between sentence i and sentence i+1. Points below the red threshold line become chunk boundaries. Dashed grey lines mark where a new heading starts in the document."
+    : "The bar is the whole document, from left to right. Each coloured block is a chunk, drawn on alternating rows so overlaps are visible. The dashed frame is the current window.";
+  const W = 1000, L = DOC.length, H = [...DOC.matchAll(/^#{1,6} .+$/gm)];
+  let g = `<rect x="0" y="52" width="${W}" height="16" rx="4" fill="#eef0f6"/>`;
+  H.forEach(h => g += `<line x1="${h.index/L*W}" x2="${h.index/L*W}" y1="48" y2="72" stroke="#9aa1b1" stroke-width="1.5"/>`);
+  state.chunks.forEach((c, i) => {
+    const x = c.start/L*W, w = Math.max(2, (c.end-c.start)/L*W), y = i % 2 ? 76 : 8;
+    g += `<rect class="chunk-rect${i < state.shown ? " show" : ""}" data-i="${i}" x="${x}" y="${y}" width="${w}" height="36" rx="4" fill="${color(i)}" stroke="${border(i)}" stroke-width="1.2"/>`;
+  });
+  const cur = state.chunks[state.shown - 1];
+  g += `<rect class="window" id="win" x="${cur ? cur.start/L*W : 0}" y="3" width="${cur ? Math.max(2,(cur.end-cur.start)/L*W) : 0}" height="114" rx="6" style="opacity:${cur ? 1 : 0}"/>`;
+  svg.innerHTML = g;
+  if (sem) renderSimChart();
+}
+
+function updateTimeline(){
+  const rects = $("timeline").querySelectorAll(".chunk-rect");
+  rects.forEach(r => r.classList.toggle("show", +r.dataset.i < state.shown));
+  const cur = state.chunks[state.shown - 1], win = $("win"), L = DOC.length;
+  if (win){
+    win.style.opacity = cur ? 1 : 0;
+    if (cur){ win.setAttribute("x", cur.start/L*1000); win.setAttribute("width", Math.max(2,(cur.end-cur.start)/L*1000)); }
+  }
+  if (state.strategy === "semantic") renderSimChart();
+}
+
+function renderSimChart(){
+  const sims = DATA.semantic.similarities, n = sims.length, W = 1000, top = 14, h = 170, x0 = 40, x1 = 990;
+  const thr = state.mode === "py" ? DATA.semantic.params.threshold : +$("threshold").value;
+  const X = i => x0 + (x1-x0) * i/(n-1), Y = v => top + h - (v/0.6)*h;
+  const revealedTo = state.shown ? (state.chunks[state.shown-1].firstSentence + state.chunks[state.shown-1].size - 1) : -1;
+  let g = "";
+  [0,0.2,0.4,0.6].forEach(v => g += `<line x1="${x0}" x2="${x1}" y1="${Y(v)}" y2="${Y(v)}" stroke="#eef0f6"/><text x="${x0-6}" y="${Y(v)+4}" font-size="11" text-anchor="end" fill="#6b7385">${v.toFixed(1)}</text>`);
+  sectionChanges().forEach(b => g += `<line x1="${X(b-1)}" x2="${X(b-1)}" y1="${top}" y2="${top+h}" stroke="#9aa1b1" stroke-dasharray="4 4"/>`);
+  g += `<polyline points="${sims.map((s,i)=>`${X(i)},${Y(s)}`).join(" ")}" fill="none" stroke="#4f46e5" stroke-width="2"/>`;
+  g += `<line x1="${x0}" x2="${x1}" y1="${Y(thr)}" y2="${Y(thr)}" stroke="#dc2626" stroke-width="1.8"/><text x="${x0+6}" y="${Y(thr)+16}" font-size="12" text-anchor="start" fill="#dc2626" font-weight="600">threshold ${thr.toFixed(3)}</text>`;
+  sims.forEach((s,i) => {
+    const cut = s < thr, seen = i < revealedTo;
+    g += `<circle cx="${X(i)}" cy="${Y(s)}" r="${cut ? 6 : 3.5}" fill="${cut ? "#dc2626" : "#4f46e5"}" opacity="${seen ? 1 : 0.25}"><title>s${i} → s${i+1}: ${s.toFixed(3)}${cut ? " (boundary)" : ""}</title></circle>`;
+  });
+  g += `<text x="${(x0+x1)/2}" y="${top+h+34}" font-size="12" text-anchor="middle" fill="#6b7385">sentence pair (i → i+1), ${n} pairs from ${n+1} sentences</text>`;
+  $("simchart").innerHTML = g;
+}
+
+/* ------------------------------ player ------------------------------ */
+function stop(){ clearInterval(state.timer); state.timer = null; }
+function stepOnce(){
+  if (state.shown >= state.chunks.length){ stop(); return; }
+  state.shown++; renderDoc(); renderCards(); updateTimeline();
+}
+function play(){
+  if (state.shown >= state.chunks.length) reset();
+  stop(); const ms = 1400 - +$("speed").value * 125;
+  state.timer = setInterval(stepOnce, ms); stepOnce();
+}
+function reset(){ stop(); state.shown = 0; $("cards").innerHTML = ""; renderDoc(); renderCards(); updateTimeline(); }
+function refresh(keepAll){
+  stop(); renderControls(); compute(); renderStats();
+  state.shown = keepAll ? state.chunks.length : 0;
+  $("cards").innerHTML = ""; renderTimeline(); renderDoc(); renderCards();
+}
+
+/* ------------------------------ wiring ------------------------------ */
+Object.entries(STRATS).forEach(([k, s]) => $("tabs").insertAdjacentHTML("beforeend", `<button class="tab" data-s="${k}">${s.name}</button>`));
+$("tabs").addEventListener("click", e => {
+  const k = e.target.dataset.s; if (!k) return;
+  state.strategy = k; applyPreset("default", false); refresh(false); play();
+});
+$("mode").addEventListener("click", e => { if (!e.target.dataset.mode) return; state.mode = e.target.dataset.mode; refresh(false); play(); });
+["size","overlap","threshold"].forEach(id => $(id).addEventListener("input", () => refresh(true)));
+$("speed").addEventListener("input", () => { $("speedVal").textContent = $("speed").value; if (state.timer) play(); });
+$("play").onclick = play; $("pause").onclick = stop; $("step").onclick = () => { stop(); stepOnce(); };
+$("replay").onclick = () => { reset(); play(); };
+$("all").onclick = () => { stop(); state.shown = state.chunks.length; renderDoc(); renderCards(); updateTimeline(); };
+
+function applyPreset(name, run = true){
+  const st = STRATS[state.strategy], py = DATA[PY_KEY[state.strategy]].params;
+  let p = name === "default" ? {size: py.chunk_size ?? py.max_chars, overlap: py.overlap, threshold: py.threshold}
+        : name === "small" ? st.small : name === "large" ? st.large : st.heavy;
+  if (!p){ // strategy without overlap: fall back to a strategy that has it
+    state.strategy = "fixed"; return applyPreset(name, run);
+  }
+  if (st.size){ $("size").min = st.size[0]; $("size").max = st.size[1]; }
+  if (st.overlap){ $("overlap").min = st.overlap[0]; $("overlap").max = st.overlap[1]; }
+  if (p.size !== undefined) $("size").value = p.size;
+  if (p.overlap !== undefined) $("overlap").value = p.overlap;
+  if (p.threshold !== undefined) $("threshold").value = p.threshold;
+  if (run){ state.mode = "sim"; refresh(false); play(); $("studio").scrollIntoView({behavior:"smooth"}); }
+}
+document.querySelectorAll("[data-preset]").forEach(b => b.onclick = () => applyPreset(b.dataset.preset));
+
+// hover highlight
+$("cards").addEventListener("mouseover", e => {
+  const card = e.target.closest(".card"); if (!card) return;
+  document.querySelectorAll(".seg").forEach(s => s.classList.toggle("hl", (s.dataset.c || "").split(" ").includes(card.dataset.i)));
+});
+$("cards").addEventListener("mouseleave", () => document.querySelectorAll(".seg.hl").forEach(s => s.classList.remove("hl")));
+
+/* ------------------------------ static sections ------------------------------ */
+(function tokenDemo(){
+  const firstLine = DOC.indexOf("\n"), toks = DATA.fixed.tokens.filter((t, i) => DATA.fixed.offsets[i][1] <= firstLine);
+  $("tokenDemo").innerHTML = toks.map(t => `<span class="tok${t.startsWith("##") ? " sub" : ""}">${esc(t)}</span>`).join("")
+    + `<span class="muted" style="font-size:12px;align-self:center">→ ${firstLine} characters = ${toks.length} tokens · whole document: ${DOC.length} characters = ${DATA.fixed.token_count} tokens</span>`;
+})();
+
+const ANALYSIS = [
+  {k:"fixed", t:"Fixed-size token chunking",
+   alg:"Tokenize the whole text, then slide a window of N tokens forward by N − overlap tokens at a time. Each window becomes a chunk.",
+   pro:"Simple, fast and predictable. Every chunk has the same token budget, which is guaranteed to fit the embedding model and is easy to plan prompt sizes around.",
+   con:"Ignores meaning and layout. Cuts through sentences and even words, and headings can end up separated from their content.",
+   docs:"Unstructured or noisy text: transcripts, logs, OCR output, chat exports.",
+   rag:"Baseline pipelines, very large corpora where speed matters, and strict token budgets."},
+  {k:"recursive", t:"Recursive chunking (LangChain)",
+   alg:"Split on the coarsest separator present (paragraph break). Any piece still larger than chunk_size is split again on the next separator (line break, then space, then single characters). Pieces are then merged back up to chunk_size, carrying up to `overlap` characters forward.",
+   pro:"Respects natural boundaries whenever it can and still enforces a size limit. A sensible general-purpose default that needs no document-specific rules.",
+   con:"Size is measured in characters unless you plug in a tokenizer. Overlap only appears where pieces are merged. It doesn't know about headings, so it can mix the end of one section with the start of the next.",
+   docs:"General prose: articles, wiki pages, emails, plain-text manuals.",
+   rag:"The default choice for many RAG prototypes and production systems handling mixed document types."},
+  {k:"structure", t:"Structure-based chunking",
+   alg:"Parse the document's structure (Markdown headings here, or HTML tags and PDF outlines), split into sections, then into paragraphs, and merge paragraphs within a section up to a maximum size. Each chunk keeps its heading path as metadata.",
+   pro:"Chunks match the author's own organization and never mix two sections. The heading path gives useful context and allows filtering or citing by section.",
+   con:"Needs reliable structure; badly formatted documents break it. Section sizes vary a lot, so very long sections still need a size-based fallback.",
+   docs:"Well-structured documents: policies, handbooks, technical documentation, Markdown and HTML, legal texts.",
+   rag:"Documentation assistants and policy search, wherever answers must cite a section."},
+  {k:"semantic", t:"Semantic chunking",
+   alg:"Split into sentences, embed each one, compute the cosine similarity between neighbouring sentences, and start a new chunk wherever similarity drops below a threshold (here the 20th percentile).",
+   pro:"Finds topic shifts even without headings, so chunks tend to stay on one topic.",
+   con:"One embedding per sentence makes it slower and costlier. The threshold needs tuning per corpus, chunk sizes vary widely, and similarity between single sentences is noisy. On the sample it caught 4 of the 8 section changes at the default threshold and also cut mid-paragraph.",
+   docs:"Long unstructured text with topic changes: meeting transcripts, interviews, narrative reports.",
+   rag:"Higher-quality pipelines where ingestion cost is acceptable, often combined with a maximum size limit."}
+];
+$("analysisCards").innerHTML = ANALYSIS.map(a => `<div class="panel analysis"><h3>${a.t}</h3><dl>
+  <dt>Algorithm</dt><dd>${a.alg}</dd><dt>Advantages</dt><dd>${a.pro}</dd><dt>Disadvantages</dt><dd>${a.con}</dd>
+  <dt>Suitable documents</dt><dd>${a.docs}</dd><dt>Practical RAG use cases</dt><dd>${a.rag}</dd></dl></div>`).join("");
+
+(function pyTable(){
+  const rows = Object.keys(STRATS).map(k => {
+    const d = DATA[PY_KEY[k]], cs = d.chunks, sizes = cs.map(c => c.tokens ?? c.sentences ?? c.chars);
+    const p = Object.entries(d.params).filter(([,v]) => v !== null).map(([a,v]) => `${a}=${typeof v === "number" && !Number.isInteger(v) ? v.toFixed(3) : v}`).join(", ");
+    return `<tr><td><b>${STRATS[k].name}</b></td><td><code>${p}</code></td><td>${cs.length}</td><td>${(sizes.reduce((a,b)=>a+b,0)/sizes.length).toFixed(1)} ${STRATS[k].unit}</td><td>${Math.min(...sizes)} – ${Math.max(...sizes)}</td></tr>`;
+  });
+  $("pyTable").innerHTML = `<tr><th>Strategy</th><th>Parameters</th><th>Chunks</th><th>Average size</th><th>Min – max</th></tr>${rows.join("")}`;
+})();
+
+const FILES = ["fixed_size.py","recursive_chunking.py","structure_chunking.py","semantic_chunking.py"];
+FILES.forEach(f => $("codeTabs").insertAdjacentHTML("beforeend", `<button class="tab" data-f="${f}">${f}</button>`));
+function showCode(f){ $("code").textContent = DATA.sources[f]; $("codeTabs").querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.f === f)); }
+$("codeTabs").addEventListener("click", e => e.target.dataset.f && showCode(e.target.dataset.f));
+showCode(FILES[0]);
+
+applyPreset("default", false); refresh(false); play();
+</script>
+</body>
+</html>

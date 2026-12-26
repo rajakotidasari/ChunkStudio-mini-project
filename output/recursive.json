@@ -1,0 +1,112 @@
+{
+ "strategy": "recursive",
+ "unit": "characters",
+ "separators": [
+  "\n\n",
+  "\n",
+  " ",
+  ""
+ ],
+ "params": {
+  "chunk_size": 500,
+  "overlap": 80
+ },
+ "chunks": [
+  {
+   "text": "# Helios Labs Engineering Onboarding Guide\n\nThis guide is a synthetic sample document. Helios Labs is a fictional company, and the text was written to demonstrate document chunking.\n\n## Welcome to Helios Labs",
+   "start": 0,
+   "end": 208,
+   "chars": 208
+  },
+  {
+   "text": "## Welcome to Helios Labs\n\nHelios Labs builds software that helps solar farms forecast how much energy they will produce. Our customers are grid operators and energy traders who depend on accurate predictions every fifteen minutes. The engineering team has about sixty people spread across three offices and many home offices.",
+   "start": 183,
+   "end": 509,
+   "chars": 326
+  },
+  {
+   "text": "We value clear writing, small changes, and honest feedback. Most decisions are made in short design documents that anyone can comment on. If something in this guide is wrong or out of date, please fix it yourself.\n\n## Setting Up Your Laptop",
+   "start": 511,
+   "end": 751,
+   "chars": 240
+  },
+  {
+   "text": "## Setting Up Your Laptop\n\nYour laptop arrives with the operating system and security tools already installed. On your first day, sign in with the temporary password from your welcome email and choose a new passphrase of at least fourteen characters. Then register your hardware security key, which you will need for every sign-in.",
+   "start": 726,
+   "end": 1057,
+   "chars": 331
+  },
+  {
+   "text": "Install the developer toolkit from the self-service portal. It includes Git, Docker, Python, and the command line tools for our cloud provider. Clone the main repository and run the setup script, which downloads dependencies and starts a local copy of the forecasting service.\n\n## Code Review",
+   "start": 1059,
+   "end": 1351,
+   "chars": 292
+  },
+  {
+   "text": "## Code Review\n\nEvery change to the main branch goes through a pull request. Keep pull requests small, ideally under four hundred lines, so that reviewers can understand them in one sitting. Describe what the change does and why, and link the related ticket.",
+   "start": 1337,
+   "end": 1595,
+   "chars": 258
+  },
+  {
+   "text": "At least one teammate must approve a pull request before it is merged. Reviewers should respond within one working day. Comments are about the code, never about the person who wrote it. Automated tests and linting must pass before the merge button becomes available.\n\n## Deploying to Production",
+   "start": 1597,
+   "end": 1891,
+   "chars": 294
+  },
+  {
+   "text": "## Deploying to Production\n\nDeployments are fully automated. When a pull request is merged, the pipeline builds a container image, runs the test suite, and deploys to the staging environment. After smoke tests pass in staging, the release rolls out to production in stages, starting with five percent of traffic.",
+   "start": 1865,
+   "end": 2177,
+   "chars": 312
+  },
+  {
+   "text": "If error rates or latency increase during the rollout, the pipeline stops and rolls back automatically. Engineers can also trigger a rollback with a single command. Never deploy on Friday afternoons unless you are fixing an active incident.\n\n## Responding to Incidents",
+   "start": 2179,
+   "end": 2447,
+   "chars": 268
+  },
+  {
+   "text": "## Responding to Incidents\n\nAn incident is any unplanned problem that affects customers, such as missing forecasts or a slow API. Anyone can declare an incident in the chat tool, which creates a dedicated channel and pages the on-call engineer. The on-call engineer must acknowledge the page within five minutes.",
+   "start": 2421,
+   "end": 2733,
+   "chars": 312
+  },
+  {
+   "text": "Every serious incident has an incident commander who coordinates the response and keeps a timeline. Customers are updated on the status page at least every thirty minutes. Within five working days, the team writes a blameless postmortem that lists what went wrong and the actions that will prevent it from happening again.\n\n## Database Backups",
+   "start": 2735,
+   "end": 3078,
+   "chars": 343
+  },
+  {
+   "text": "## Database Backups\n\nOur forecasting data lives in a managed PostgreSQL database. Full backups are taken every night, and transaction logs are archived every five minutes, so the database can be restored to almost any moment in the last thirty days. Backups are encrypted and copied to a second region.",
+   "start": 3059,
+   "end": 3361,
+   "chars": 302
+  },
+  {
+   "text": "Once a month, an automated job restores the latest backup into an isolated environment and checks that the data is complete. A backup that has never been restored cannot be trusted, so a failed restore test is treated as an incident.\n\n## Travel and Expenses",
+   "start": 3363,
+   "end": 3620,
+   "chars": 257
+  },
+  {
+   "text": "## Travel and Expenses\n\nBusiness travel must be approved by your manager before you book anything. Book flights and hotels through the travel portal so that the company knows where you are in an emergency. Economy class is standard for flights shorter than six hours.\n\nSubmit expense claims within thirty days, with a photo of every receipt. Meals are reimbursed up to the daily limit for the city you are visiting. Claims are approved by your manager and paid with your next salary.",
+   "start": 3598,
+   "end": 4081,
+   "chars": 483
+  },
+  {
+   "text": "## Health and Time Off\n\nFull-time employees receive twenty-five days of paid holiday each year, plus public holidays. Please take at least two weeks in a row once a year to rest properly. If you are sick, tell your manager in the morning and record the day in the HR system; you do not need to explain your illness.",
+   "start": 4083,
+   "end": 4398,
+   "chars": 315
+  },
+  {
+   "text": "Helios Labs also offers a monthly wellbeing allowance that can be spent on sports, therapy, or classes. Talking about stress or burnout is encouraged, and managers are trained to help you adjust your workload.",
+   "start": 4400,
+   "end": 4609,
+   "chars": 209
+  }
+ ]
+}
